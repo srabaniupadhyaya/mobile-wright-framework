@@ -3,6 +3,7 @@
 // test receives ready-made page objects and fresh test data.
 import { test as base } from '@mobilewright/test';
 import { ensureLoggedOut, randomTestUser } from './helpers.js';
+import { CreateGroupPage } from './pages/CreateGroupPage.js';
 import { HomePage } from './pages/HomePage.js';
 import { LoginPage } from './pages/LoginPage.js';
 import { SignupPage } from './pages/SignupPage.js';
@@ -11,6 +12,8 @@ type AppFixtures = {
   loginPage: LoginPage;
   signupPage: SignupPage;
   homePage: HomePage;
+  createGroupPage: CreateGroupPage;
+  signedInHome: HomePage;
   user: ReturnType<typeof randomTestUser>;
   startLoggedOut: void;
   screenshotAfterEach: void;
@@ -25,6 +28,17 @@ export const test = base.extend<AppFixtures>({
   },
   homePage: async ({ screen }, use) => {
     await use(new HomePage(screen));
+  },
+  createGroupPage: async ({ screen }, use) => {
+    await use(new CreateGroupPage(screen));
+  },
+  // Signs up the fresh `user` through the UI and returns the Home page, so
+  // tests that aren't about auth start signed in without repeating the steps.
+  signedInHome: async ({ loginPage, signupPage, homePage, user }, use) => {
+    await loginPage.goToSignup();
+    await signupPage.signUp(user);
+    await homePage.expectLoaded();
+    await use(homePage);
   },
   // A new random account's credentials for every test, so no test depends
   // on data left behind by another test or a previous run.

@@ -18,6 +18,28 @@ export class HomePage {
     await expect(this.screen.getByTestId('home-menu-button')).not.toBeVisible();
   }
 
+  async openCreateGroup() {
+    await this.screen.getByTestId('add-group-button').tap();
+  }
+
+  async expectEmptyState() {
+    await expect(this.screen.getByTestId('empty-state')).toBeVisible();
+  }
+
+  /** A group card shows the group's name; names are unique per test. */
+  async expectGroupListed(name: string) {
+    await expect(this.screen.getByText(name)).toBeVisible();
+  }
+
+  async expectGroupNotListed(name: string) {
+    await expect(this.screen.getByText(name)).not.toBeVisible();
+  }
+
+  /** Currency code shown on a group card (only valid with a single group on screen). */
+  async expectCurrencyShown(code: string) {
+    await expect(this.screen.getByText(code)).toBeVisible();
+  }
+
   async isLoggedIn() {
     return this.screen.getByTestId('home-menu-button').isVisible({ timeout: 2000 });
   }

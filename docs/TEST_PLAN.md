@@ -104,7 +104,7 @@ Confirmed by walking the app manually and via the existing tests
 | **Login** | `getByTestId`: `email-input`, `password-input`, `submit-button`; `getByLabel('Signup')` link | Heading text: "Expense Manager" / "Welcome Back". Wrong password shows inline text "Invalid email or password" and stays on Login. |
 | **Signup** | `getByTestId`: `name-input`, `email-input`, `password-input`, `submit-button` (labeled "Create Account"); `getByLabel('Login')` link | Full name only accepts letters/spaces/hyphens/apostrophes — reject digits. Submit tap must happen after the keyboard is dismissed (see §4). Duplicate email shows inline "Unable to create account. Please try another email." Field validation instead opens a native alert titled "Validation" with an "OK" button, reporting only the first failing field: "Email is required" (all empty), "Please enter a valid email", "Password must be at least 8 characters". The alert must be dismissed before the screen can be used again. All strings live in `tests/ui-strings.ts`. |
 | **Home (Expense Groups)** | `getByTestId`: `home-screen`, `home-menu-button` (the ⋮ overflow menu, label "Menu"), `staging-banner`, `add-group-button` (label "Create new group"), `groups-flat-list`, `empty-state`, `create-group-button` (label "Create a new group"). Menu items: About, Themes, Labels, **Logout** | Reached after signup/login. **Staging build:** header reads "Expense Groups • STAGING" as one text element (so exact `getByText('Expense Groups')` no longer matches — use `home-screen`), and Logout is only reachable through the ⋮ menu. A STAGING banner ("test data only") sits under the header. |
-| **Create Group** | "Group Name" (required), "Description" (optional, 500 char limit), "Default Currency" (GBP/USD/EUR/INR/AUD/CAD/JPY/CNY, defaults to GBP), Cancel/Create buttons | Not yet covered by a test. |
+| **Create Group** | `getByTestId`: `group-name-input`, `group-description-input` (counter text "n/500"), `currency-<CODE>` radios (AUD CAD CHF CNY EUR GBP HKD INR JPY NZD SEK SGD USD; GBP default), `group-theme-picker-button` (optional), `cancel-button`, `create-button` | Empty name shows inline "Group name is required". Create opens an **Add Members** step (`add-member-email-input`, `add-member-add-button`, `add-member-close-button`, share via WhatsApp); closing it raises a native "Success / Group created!" alert; OK lands on Home, where the group card shows name, currency, "0 expenses • 1 members". Card ids are numeric (`group-card-<id>`), so find a group by its name. |
 
 **Not yet explored — needs a manual walkthrough before writing tests:**
 - Opening a created group (expense list within a group, empty state, totals)
@@ -151,17 +151,21 @@ before writing the next batch of tests — don't guess at element labels.
   probing; other rules (uppercase, digit) not yet checked
 
 ### P1 — Group management
-- [ ] Create a group with just the required Group Name; verify it appears
-  in the home list
-- [ ] Create a group with description + non-default currency; verify both
-  are reflected wherever the group displays them
-- [ ] Group Name is required — Create button disabled or validation error
-  when empty
-- [ ] Description respects the 500-char limit (this is exactly the kind of
-  boundary a UI test is good at — try 500, 501, and confirm the counter
-  and the submitted value)
-- [ ] Multiple groups: create two, confirm both list, confirm opening each
-  shows the right one
+- [x] Create a group with just the required Group Name; verify it appears
+  in the home list (`create-group.test.ts`; default currency GBP shown)
+- [x] Create a group with description + non-default currency (JPY); the
+  card shows the currency. The description isn't shown on the card, so
+  only the currency is asserted (`create-group.test.ts`)
+- [x] Group Name is required — inline "Group name is required"
+  (`create-group.test.ts`)
+- [x] Cancel creates nothing; new-account empty state; description counter
+  tracks input (`create-group.test.ts`)
+- [x] Two groups both list (opening each is not covered: group detail is
+  still unmapped)
+- [ ] Description 500-char cap: confirmed by hand (typing 520 characters
+  stops at "500/500"), **not automated** — one `fill()` of 500+ characters
+  drops the driver's WebSocket. Needs a driver-friendly way to enter long
+  text (e.g. chunked typing) before it can be a test.
 
 ### P1 — Expense management (pending exploration, see §2)
 - [ ] Add an expense to a group with an amount/description; verify it
@@ -252,6 +256,22 @@ repeating the investigation:
    leaves the Signup form half-filled. `ensureLoggedOut` therefore also
    recovers from a lingering Signup screen (taps the Login link), so the
    next test's auto `startLoggedOut` doesn't fail on leftover state.
+
+
+9. **The backend sleeps after ~15 minutes idle and the first request then
+   takes ~73s** (measured; 0.6s once warm). Any gap in test activity
+   (e.g. while writing code) can make the next run's first signup time out
+   or hang. Check with
+   `curl -s -o /dev/null -w "%{time_total}\n" https://expense-manager-udoo.onrender.com/`
+   before suspecting the tests. A warm-up request before the run would
+   remove this.
+
+10. **The driver drops its connection on very long input and when the
+    device is under load.** A single `fill()` of 500+ characters ends in
+    `WebSocket connection closed`, even though the app itself handles it
+    (the 500-char cap was confirmed by hand). Keep `fill()` text short.
+    Most other flake seen is the same symptom: when a test fails alone but
+    passes in isolation, check backend latency and emulator load first.
 
 ---
 

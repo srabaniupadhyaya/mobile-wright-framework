@@ -8,6 +8,12 @@
 //    button. The alert reports only the first failing field, so
 //    emptyFieldsError is the email message.
 export const UI = {
+  group: {
+    // Inline text on the Create Group form when the name is empty.
+    nameRequiredError: 'Group name is required',
+    // The description counter reads "<n>/500".
+    descriptionLimit: 500,
+  },
   login: {
     wrongPasswordError: 'Invalid email or password',
     // Native "Validation" alert; reports only the first failing field.

@@ -1,5 +1,6 @@
 // Shared test data helpers for the Expense Manager app tests.
 import type { Screen } from '@mobilewright/core';
+import { CreateGroupPage } from './pages/CreateGroupPage.js';
 import { HomePage } from './pages/HomePage.js';
 import { LoginPage } from './pages/LoginPage.js';
 import { SignupPage } from './pages/SignupPage.js';
@@ -32,6 +33,11 @@ export async function ensureLoggedOut(screen: Screen) {
   if (await signup.isValidationAlertVisible()) {
     await signup.dismissValidationAlert();
   }
+  // Likewise a test can end on the Create Group form; cancel back to Home.
+  const createGroup = new CreateGroupPage(screen);
+  if (await createGroup.isLoaded()) {
+    await createGroup.cancel();
+  }
   if (await home.isLoggedIn()) {
     await home.tapLogout();
   } else if (await signup.isLoaded()) {
@@ -40,6 +46,11 @@ export async function ensureLoggedOut(screen: Screen) {
     await signup.goToLogin();
   }
   await new LoginPage(screen).expectLoaded();
+}
+
+/** A unique, letters-only group name so a test can find its own card. */
+export function randomGroupName() {
+  return `Trip ${randomString(LETTERS, 8)}`;
 }
 
 export function randomTestUser() {
