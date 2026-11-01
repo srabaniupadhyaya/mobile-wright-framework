@@ -27,6 +27,11 @@ const ALPHANUMERIC = `${LETTERS}0123456789`;
 export async function ensureLoggedOut(screen: Screen) {
   const home = new HomePage(screen);
   const signup = new SignupPage(screen);
+  // A failed test can leave a native "Validation" alert open, which blocks
+  // the whole screen; clear it before looking for anything else.
+  if (await signup.isValidationAlertVisible()) {
+    await signup.dismissValidationAlert();
+  }
   if (await home.isLoggedIn()) {
     await home.tapLogout();
   } else if (await signup.isLoaded()) {

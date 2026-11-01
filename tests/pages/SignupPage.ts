@@ -34,6 +34,10 @@ export class SignupPage {
     await expect(this.screen.getByText(text)).toBeVisible();
   }
 
+  async isValidationAlertVisible() {
+    return this.screen.getByText('Validation').isVisible({ timeout: 1000 });
+  }
+
   async dismissValidationAlert() {
     await this.screen.getByText('OK').tap();
   }
