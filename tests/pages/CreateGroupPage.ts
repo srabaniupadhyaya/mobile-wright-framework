@@ -37,6 +37,10 @@ export class CreateGroupPage {
   }
 
   async cancel() {
+    // With the keyboard open the form shrinks around it and Cancel/Create
+    // collapse to zero height behind it (seen on the 21 Nov staging build),
+    // so close the keyboard first, as submit() does.
+    await this.screen.getByText('Group Name *').tap();
     await this.screen.getByTestId('cancel-button').tap();
   }
 

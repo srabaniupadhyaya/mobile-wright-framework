@@ -273,6 +273,13 @@ repeating the investigation:
     Most other flake seen is the same symptom: when a test fails alone but
     passes in isolation, check backend latency and emulator load first.
 
+11. **On the 21 Nov staging build the Create Group form shrinks around the
+    keyboard**, so Cancel and Create collapse to zero height behind it and
+    `getByTestId('cancel-button')` finds nothing (bounds like
+    `[48,2413][654,2143]`, bottom above top). Close the keyboard first
+    (`CreateGroupPage.submit()` and `cancel()` tap the "Group Name *" label).
+    When a locator that exists in the dump is "not found", check its bounds.
+
 ---
 
 ## 5. Suggested next steps, concretely
