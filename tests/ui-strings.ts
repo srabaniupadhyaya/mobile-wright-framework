@@ -11,6 +11,8 @@ export const UI = {
   expense: {
     // Native "Success" alert after saving a new expense.
     createdAlert: 'Expense created',
+    // Native "Success" alert after saving changes to an existing expense.
+    updatedAlert: 'Expense updated',
   },
   group: {
     // Native "Success" alert after tapping Add on the Add Members step; the

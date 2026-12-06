@@ -192,8 +192,8 @@ writing tests: don't guess at element labels.
 - [x] Expense title suggestions (staging fix #180): suggestions appear under
   the Title without stealing focus, and picking one fills title, amount and
   category (`expenses.test.ts`)
-- [ ] Edit an existing expense
-- [ ] Delete an expense
+- [x] Edit an existing expense: tapping a card opens the same form as Add, titled "Edit Expense"; saving raises a native "Expense updated" alert and the list, share and summary recalculate (`expenses.test.ts`)
+- [x] Delete an expense: `delete-expense-button` at the bottom of the edit form raises a native "Delete Expense" confirmation (`Are you sure you want to delete "<title>"? This cannot be undone.`, CANCEL / DELETE); confirming returns to the empty group, cancelling keeps the form (`expenses.test.ts`)
 - [ ] Add an expense with invalid input (empty title, zero/negative/
   non-numeric amount) — verify validation (copy not yet seen)
 - [ ] Settlement breakdown behind the summary card

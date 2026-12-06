@@ -67,6 +67,35 @@ export class ExpensePage {
     await cancel.tap();
   }
 
+  /** Edit form: change the amount, then save. Closes the keyboard with BACK, as the Title label is scrolled away. */
+  async changeAmountAndSave(amount: string, alertText: string) {
+    await this.screen.getByTestId('edit-expense-amount-input').fill(amount);
+    await this.screen.pressButton('BACK');
+    const save = this.screen.getByTestId('edit-expense-save-button');
+    await save.scrollIntoViewIfNeeded();
+    await save.tap();
+    await expect(this.screen.getByText(alertText)).toBeVisible();
+    await this.screen.getByText('OK').tap();
+  }
+
+  /** Leaves the edit form from where it is scrolled (the bottom), without touching the Title label. */
+  async cancelFromBottom() {
+    const cancel = this.screen.getByTestId('edit-expense-cancel-button');
+    await cancel.scrollIntoViewIfNeeded();
+    await cancel.tap();
+  }
+
+  /** Delete button, then the native confirmation naming the expense: confirm or cancel it. */
+  async deleteExpense(title: string, confirm: boolean) {
+    const del = this.screen.getByTestId('delete-expense-button');
+    await del.scrollIntoViewIfNeeded();
+    await del.tap();
+    await expect(
+      this.screen.getByText(`Are you sure you want to delete "${title}"? This cannot be undone.`),
+    ).toBeVisible();
+    await this.screen.getByText(confirm ? 'DELETE' : 'CANCEL').tap();
+  }
+
   /** Add Expense with just a title and amount, then return to the group. */
   async createExpense(fields: ExpenseFields & { title: string; amount: string }, alertText: string) {
     await this.fillForm(fields);

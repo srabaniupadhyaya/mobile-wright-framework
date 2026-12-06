@@ -39,6 +39,11 @@ export class GroupPage {
     ).toBeVisible();
   }
 
+  /** Opens the Edit Expense form by tapping the expense's card. */
+  async openExpense(title: string, amount: string, share: string) {
+    await this.screen.getByLabel(`${title}, ${amount}, your share: ${share}`).first().tap();
+  }
+
   async goBack() {
     await this.screen.pressButton('BACK');
   }
