@@ -196,7 +196,7 @@ writing tests: don't guess at element labels.
 - [x] Delete an expense: `delete-expense-button` at the bottom of the edit form raises a native "Delete Expense" confirmation (`Are you sure you want to delete "<title>"? This cannot be undone.`, CANCEL / DELETE); confirming returns to the empty group, cancelling keeps the form (`expenses.test.ts`)
 - [x] Invalid expense input (`expenses.test.ts`): an empty title shows inline "Title is required"; an empty, zero or negative amount shows inline "Amount must be > 0" (the errors sit beside the field at the top of the form, so scroll up to see them); letters in Amount pass the form and are refused by the server with a native "Error / Validation failed. Please check your input." alert (same inline-vs-alert inconsistency as #169). Nothing is created in any case
 - [ ] Settlement breakdown behind the summary card
-- [ ] Split types other than Equal; changing who is in the split
+- [ ] Split types other than Equal; changing who is in the split. **Custom Amount/Percentage values are blocked on app issue #201** (stable per-member `testID`s); un-ticking a member can be tested now by label. Explored, not yet automated: the Split Type picker (`edit-expense-split-type-picker-button`) offers Equal, Amount ("Each person's share") and Percentage (`edit-expense-split-type-option-EQUAL|AMOUNT|PERCENTAGE`, `edit-expense-split-type-modal-close-button` "Done"). Each member has `split-member-toggle-<id>`, labelled "Remove <name> from split" / "Add <name> to split" (the name is the user's full name, or the invited email's local part, so target by label rather than the numeric id). Equal shows each share (30 -> 15.00 / 15.00); Amount adds `split-member-amount-input-<id>` pre-filled 15.00; Percentage adds `split-member-percentage-input-<id>` pre-filled 50.00 beside a "%" suffix. Un-ticking the invited member (Equal, amount 30) gives the user 30.00 and the member 0.00; the saved card reads "your share: GBP 30.00" and the summary "Balance: owe GBP 0.00" (status text "Even GBP 0.00"). The per-member input ids are numeric and unknown in advance, so custom Amount/Percentage values need a way to find them (e.g. by order) before they can be tested.
 
 ### P1 — About and menu (staging)
 - [x] About shows the staging environment, version, "Check for update" and
@@ -326,26 +326,38 @@ repeating the investigation:
     and `bounds`. Delete the probe afterwards and never run a test while
     poking the device. On Windows Git Bash set `MSYS_NO_PATHCONV=1` so
     `/sdcard/...` isn't rewritten.
+14. **Driver quirks found while exploring the expense form.** `fill('')` fails
+    with "text is required", so leave a field untouched to keep it empty.
+    `getByLabel` takes a string, not a regex. `scrollIntoViewIfNeeded()` only
+    scrolls down; to get back to the top of a form (where inline errors sit)
+    use `screen.swipe('down')` a few times. Once the form is scrolled to the
+    bottom the `Title *` label is off-screen, so close the keyboard with the
+    hardware `BACK` button instead of tapping it. A native alert shows up in
+    the view tree as `android:id/message` / `button1`, so its text is matched
+    with `getByText`.
 
 ---
 
 ## 5. Suggested next steps, concretely
 
 Done: P0 auth, P1 group creation, P1 members, expenses (add, totals,
-suggestions, cancel) and About, across `login`, `logout`, `signup`,
+suggestions, cancel, edit, delete, invalid input) and About, across `login`, `logout`, `signup`,
 `login-errors`, `signup-errors`, `create-group`, `add-member`, `expenses` and
-`about` — 27 tests on the staging build, with occasional driver flake (see
+`about` — 35 tests on the staging build, with occasional driver flake (see
 §4.9–4.10). Plan for the next batch: `docs/superpowers/plans/2026-11-22-next-test-batch.md`.
 
-1. Explore by hand, then test: edit and delete an expense, expense
-   validation, the settlement breakdown, Edit Group Save/Delete, and removing
-   a member (§2 lists what's unexplored).
+1. Explore by hand, then test: Edit Group Save/Delete, removing a member,
+   invalid/duplicate member email, and the settlement breakdown (§2 lists
+   what's unexplored). Split types: un-tick a member now (find the toggle by
+   its "Remove <name> from split" label); custom Amount/Percentage values wait
+   for #201.
 2. Themes and Labels management (create, rename, delete) once explored.
 3. P2: session persistence across an app kill, and logout clearing the
    session (a product question first).
 4. Speed: seed users and groups through the backend API instead of the UI.
    Signup plus group setup costs 45–60s per test.
 5. Description 500-char cap needs a driver-friendly way to enter long text.
-6. Raise with the app's developers: #169 (error display), #170 (Group
+6. Raise with the app's developers: #201 (stable `testID`s for per-member
+   split inputs and expense form field errors, raised 6 Dec), #169 (error display), #170 (Group
    created! alert timing), the creator having a Remove button, and unregistered
    invitees counting as members.

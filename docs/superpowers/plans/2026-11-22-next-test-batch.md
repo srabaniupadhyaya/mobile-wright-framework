@@ -1,6 +1,12 @@
 # Next Test Batch: Add Member, Expense Suggestions, About, Expenses
 
-> **Status: DRAFT for review.** Nothing here is implemented. Facts below come from
+> **Status (6 Dec): mostly done.** Batches 0-3 landed (warm-up fixture, Add Member,
+> About, suggestions). Batch 4 landed apart from custom splits: expense edit,
+> delete and invalid input are covered and the settlement breakdown is still
+> open. Custom Amount/Percentage splits wait on app issue #201 (stable `testID`s).
+> Batch 5 and the Edit Group / remove-member items are next; see
+> `docs/TEST_PLAN.md` §5 for the live list. The text below is the original
+> draft, kept for history. Facts in it come from
 > the app repo's release notes (`navindalmia/expense-manager`), the open issues,
 > and what the existing suite has observed. Anything marked **(unknown)** has
 > not been seen on a device yet and must be explored by hand before a test is
