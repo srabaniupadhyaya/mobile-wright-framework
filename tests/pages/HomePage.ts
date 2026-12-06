@@ -40,6 +40,41 @@ export class HomePage {
     await expect(this.screen.getByText(code)).toBeVisible();
   }
 
+  /** Group card summary line, e.g. "0 expenses • 2 members". */
+  async expectGroupSummary(summary: string) {
+    await expect(this.screen.getByText(summary)).toBeVisible();
+  }
+
+  /** Open a group's expense list by tapping its card (names are unique per test). */
+  async openGroup(name: string) {
+    await this.screen.getByText(name).tap();
+  }
+
+  /** Only valid with a single group on screen. */
+  async openEditGroup() {
+    await this.screen.getByText(/Edit Group/).first().tap();
+  }
+
+  /**
+   * The version shown in the staging banner ("... | upd 01a1fee 21 Nov 16:23"),
+   * returned as its short hash so it can be compared with the About screen.
+   */
+  async bannerVersion() {
+    const banner = await this.screen.getByText(/upd [0-9a-f]+/).getText();
+    const hash = /upd ([0-9a-f]+)/.exec(banner)?.[1];
+    if (!hash) throw new Error(`No version found in the banner text: "${banner}"`);
+    return hash;
+  }
+
+  async openMenu() {
+    await this.screen.getByTestId('home-menu-button').tap();
+  }
+
+  async openAbout() {
+    await this.openMenu();
+    await this.screen.getByTestId('home-menu-about').tap();
+  }
+
   async isLoggedIn() {
     return this.screen.getByTestId('home-menu-button').isVisible({ timeout: 2000 });
   }

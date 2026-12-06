@@ -8,7 +8,14 @@
 //    button. The alert reports only the first failing field, so
 //    emptyFieldsError is the email message.
 export const UI = {
+  expense: {
+    // Native "Success" alert after saving a new expense.
+    createdAlert: 'Expense created',
+  },
   group: {
+    // Native "Success" alert after tapping Add on the Add Members step; the
+    // Close path says only "Group created!".
+    invitedAlert: 'Group created! Members invited.',
     // Inline text on the Create Group form when the name is empty.
     nameRequiredError: 'Group name is required',
     // The description counter reads "<n>/500".

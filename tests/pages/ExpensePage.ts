@@ -1,0 +1,75 @@
+// Page object for the Create Expense form (group -> "+ Add").
+import { expect } from '@mobilewright/test';
+import type { Screen } from '@mobilewright/core';
+
+export type ExpenseFields = { title?: string; amount?: string };
+
+export class ExpensePage {
+  private readonly screen: Screen;
+
+  constructor(screen: Screen) {
+    this.screen = screen;
+  }
+
+  async expectLoaded() {
+    await expect(this.screen.getByTestId('edit-expense-title-input')).toBeVisible();
+  }
+
+  /** Fills only the fields provided; omitted fields keep their defaults. */
+  async fillForm(fields: ExpenseFields) {
+    if (fields.title) await this.screen.getByTestId('edit-expense-title-input').fill(fields.title);
+    if (fields.amount) await this.screen.getByTestId('edit-expense-amount-input').fill(fields.amount);
+  }
+
+  async typeTitle(text: string) {
+    await this.screen.getByTestId('edit-expense-title-input').fill(text);
+  }
+
+  /** A past expense offered under the Title, labelled "<title> — <currency> <amount>". */
+  async expectSuggestion(label: string) {
+    await expect(this.screen.getByLabel(label)).toBeVisible();
+  }
+
+  async pickSuggestion(label: string) {
+    await this.screen.getByLabel(label).tap();
+  }
+
+  async expectTitle(title: string) {
+    await expect(this.screen.getByTestId('edit-expense-title-input')).toHaveText(title);
+  }
+
+  async expectAmount(amount: string) {
+    await expect(this.screen.getByTestId('edit-expense-amount-input')).toHaveText(amount);
+  }
+
+  async expectCategory(category: string) {
+    await expect(this.screen.getByTestId('edit-expense-category-picker-button')).toHaveText(category);
+  }
+
+  /**
+   * Save is below the fold, and the keyboard would cover it, so tap a label
+   * to close the keyboard and scroll the button into view first. Saving raises
+   * a native "Expense created" alert; accepting it returns to the group.
+   */
+  async save(alertText: string) {
+    await this.screen.getByText('Title *').tap();
+    const save = this.screen.getByTestId('edit-expense-save-button');
+    await save.scrollIntoViewIfNeeded();
+    await save.tap();
+    await expect(this.screen.getByText(alertText)).toBeVisible();
+    await this.screen.getByText('OK').tap();
+  }
+
+  async cancel() {
+    await this.screen.getByText('Title *').tap();
+    const cancel = this.screen.getByTestId('edit-expense-cancel-button');
+    await cancel.scrollIntoViewIfNeeded();
+    await cancel.tap();
+  }
+
+  /** Add Expense with just a title and amount, then return to the group. */
+  async createExpense(fields: ExpenseFields & { title: string; amount: string }, alertText: string) {
+    await this.fillForm(fields);
+    await this.save(alertText);
+  }
+}

@@ -38,14 +38,48 @@ export async function ensureLoggedOut(screen: Screen) {
   if (await createGroup.isLoaded()) {
     await createGroup.cancel();
   }
+  const login = new LoginPage(screen);
   if (await home.isLoggedIn()) {
     await home.tapLogout();
   } else if (await signup.isLoaded()) {
     // A previous test can leave a half-filled Signup form behind (e.g. after
     // an error); go back to Login rather than failing the next test's setup.
     await signup.goToLogin();
+  } else if (!(await login.isLoaded())) {
+    // Some other screen was left open (a group, Edit Group, About, an expense
+    // form...). Back out until Home or Login shows. Never pressed from Home
+    // or Login themselves: Back there leaves the app.
+    for (let i = 0; i < 4; i++) {
+      await screen.pressButton('BACK');
+      if (await home.isLoggedIn()) {
+        await home.tapLogout();
+        break;
+      }
+      if (await login.isLoaded()) break;
+    }
   }
-  await new LoginPage(screen).expectLoaded();
+  await login.expectLoaded();
+}
+
+const BACKEND_URL = 'https://expense-manager-udoo.onrender.com/';
+
+/**
+ * Wake the free-tier backend before any test runs. It sleeps after ~15
+ * minutes idle and its first request then takes ~60-75s, which looks like a
+ * hung UI and times out whichever test goes first. Best-effort: if it can't
+ * be reached, the tests still run and report their own failures.
+ */
+export async function warmUpBackend() {
+  try {
+    await fetch(BACKEND_URL, { signal: AbortSignal.timeout(120_000) });
+  } catch {
+    // Unreachable or too slow; not this fixture's job to fail the run.
+  }
+}
+
+/** An address to invite as a group member; it needs no account behind it. */
+export function randomMemberEmail() {
+  return `member.${randomString(ALPHANUMERIC, 8)}@example.com`;
 }
 
 /** A unique, letters-only group name so a test can find its own card. */

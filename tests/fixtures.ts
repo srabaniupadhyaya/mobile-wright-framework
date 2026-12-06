@@ -2,24 +2,56 @@
 // `test` is @mobilewright/test's Playwright-based test, extended so each
 // test receives ready-made page objects and fresh test data.
 import { test as base } from '@mobilewright/test';
-import { ensureLoggedOut, randomTestUser } from './helpers.js';
+import {
+  ensureLoggedOut,
+  randomGroupName,
+  randomMemberEmail,
+  randomTestUser,
+  warmUpBackend,
+} from './helpers.js';
+import { AboutPage } from './pages/AboutPage.js';
+import { AddMembersPage } from './pages/AddMembersPage.js';
 import { CreateGroupPage } from './pages/CreateGroupPage.js';
+import { EditGroupPage } from './pages/EditGroupPage.js';
+import { ExpensePage } from './pages/ExpensePage.js';
+import { GroupPage } from './pages/GroupPage.js';
 import { HomePage } from './pages/HomePage.js';
 import { LoginPage } from './pages/LoginPage.js';
 import { SignupPage } from './pages/SignupPage.js';
+import { UI } from './ui-strings.js';
 
 type AppFixtures = {
   loginPage: LoginPage;
   signupPage: SignupPage;
   homePage: HomePage;
   createGroupPage: CreateGroupPage;
+  addMembersPage: AddMembersPage;
+  editGroupPage: EditGroupPage;
+  groupPage: GroupPage;
+  expensePage: ExpensePage;
+  aboutPage: AboutPage;
   signedInHome: HomePage;
+  groupWithMember: { name: string; memberEmail: string };
   user: ReturnType<typeof randomTestUser>;
   startLoggedOut: void;
   screenshotAfterEach: void;
 };
 
-export const test = base.extend<AppFixtures>({
+type WorkerFixtures = {
+  warmBackend: void;
+};
+
+export const test = base.extend<AppFixtures, WorkerFixtures>({
+  // Once per worker, before the first test: wake the sleeping backend so the
+  // first signup of a run doesn't pay the ~70s cold start. Auto, so no test
+  // asks for it, and with its own timeout so it can't eat a test's budget.
+  warmBackend: [
+    async ({}, use) => {
+      await warmUpBackend();
+      await use();
+    },
+    { scope: 'worker', auto: true, timeout: 150_000 },
+  ],
   loginPage: async ({ screen }, use) => {
     await use(new LoginPage(screen));
   },
@@ -32,6 +64,21 @@ export const test = base.extend<AppFixtures>({
   createGroupPage: async ({ screen }, use) => {
     await use(new CreateGroupPage(screen));
   },
+  addMembersPage: async ({ screen }, use) => {
+    await use(new AddMembersPage(screen));
+  },
+  editGroupPage: async ({ screen }, use) => {
+    await use(new EditGroupPage(screen));
+  },
+  groupPage: async ({ screen }, use) => {
+    await use(new GroupPage(screen));
+  },
+  expensePage: async ({ screen }, use) => {
+    await use(new ExpensePage(screen));
+  },
+  aboutPage: async ({ screen }, use) => {
+    await use(new AboutPage(screen));
+  },
   // Signs up the fresh `user` through the UI and returns the Home page, so
   // tests that aren't about auth start signed in without repeating the steps.
   signedInHome: async ({ loginPage, signupPage, homePage, user }, use) => {
@@ -40,6 +87,24 @@ export const test = base.extend<AppFixtures>({
     await homePage.expectLoaded();
     await use(homePage);
   },
+  // Signed in, with one group that already has a second (invited) member, back
+  // on Home. Groups of two give predictable equal-split figures in expenses.
+  // Setup alone (signup, create, invite) takes about a minute, and fixture
+  // setup runs before a test's own testInfo.setTimeout applies, so it needs its
+  // own timeout rather than the 60s default.
+  groupWithMember: [
+    async ({ signedInHome, createGroupPage, addMembersPage }, use) => {
+      const name = randomGroupName();
+      const memberEmail = randomMemberEmail();
+      await signedInHome.openCreateGroup();
+      await createGroupPage.fillForm({ name });
+      await createGroupPage.submit();
+      await addMembersPage.inviteByEmail(memberEmail, UI.group.invitedAlert);
+      await signedInHome.expectGroupListed(name);
+      await use({ name, memberEmail });
+    },
+    { timeout: 150_000 },
+  ],
   // A new random account's credentials for every test, so no test depends
   // on data left behind by another test or a previous run.
   user: async ({}, use) => {

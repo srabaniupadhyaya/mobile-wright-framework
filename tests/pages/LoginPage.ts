@@ -13,6 +13,10 @@ export class LoginPage {
     await expect(this.screen.getByText('Welcome Back')).toBeVisible();
   }
 
+  async isLoaded() {
+    return this.screen.getByText('Welcome Back').isVisible({ timeout: 1000 });
+  }
+
   async goToSignup() {
     await this.screen.getByLabel('Signup').tap();
   }
