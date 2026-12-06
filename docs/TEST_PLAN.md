@@ -105,20 +105,26 @@ Confirmed by walking the app manually and via the existing tests
 | **Signup** | `getByTestId`: `name-input`, `email-input`, `password-input`, `submit-button` (labeled "Create Account"); `getByLabel('Login')` link | Full name only accepts letters/spaces/hyphens/apostrophes — reject digits. Submit tap must happen after the keyboard is dismissed (see §4). Duplicate email shows inline "Unable to create account. Please try another email." Field validation instead opens a native alert titled "Validation" with an "OK" button, reporting only the first failing field: "Email is required" (all empty), "Please enter a valid email", "Password must be at least 8 characters". The alert must be dismissed before the screen can be used again. All strings live in `tests/ui-strings.ts`. |
 | **Home (Expense Groups)** | `getByTestId`: `home-screen`, `home-menu-button` (the ⋮ overflow menu, label "Menu"), `staging-banner`, `add-group-button` (label "Create new group"), `groups-flat-list`, `empty-state`, `create-group-button` (label "Create a new group"). Menu items: About, Themes, Labels, **Logout** | Reached after signup/login. **Staging build:** header reads "Expense Groups • STAGING" as one text element (so exact `getByText('Expense Groups')` no longer matches — use `home-screen`), and Logout is only reachable through the ⋮ menu. A STAGING banner ("test data only") sits under the header. |
 | **Create Group** | `getByTestId`: `group-name-input`, `group-description-input` (counter text "n/500"), `currency-<CODE>` radios (AUD CAD CHF CNY EUR GBP HKD INR JPY NZD SEK SGD USD; GBP default), `group-theme-picker-button` (optional), `cancel-button`, `create-button` | Empty name shows inline "Group name is required". Create opens an **Add Members** step (`add-member-email-input`, `add-member-add-button`, `add-member-close-button`, share via WhatsApp); closing it raises a native "Success / Group created!" alert; OK lands on Home, where the group card shows name, currency, "0 expenses • 1 members". Card ids are numeric (`group-card-<id>`), so find a group by its name. |
+| **Add Members** (step after Create; also opened from Edit Group via "+ Add or Invite Members") | `getByTestId`: `add-member-email-input`, `add-member-add-button`, `add-member-members-scroll`, `add-member-remove-button-<userId>`, `add-member-whatsapp-share-button`, `add-member-close-button`; heading "Group Members (n)" | **Add** with an email finishes the creation: native "Success / Group created! Members invited." alert, OK lands on Home with the new count ("0 expenses • 2 members"). **Close** instead gives "Group created!" and count 1. An email with **no account is counted as a member at once** (named after its prefix, e.g. "nobody.zzz"); unclear whether that is a pending invite. The creator's own row also has a Remove button. |
+| **Edit Group** (Home card → "✏️ Edit Group") | `getByTestId`: `edit-group-name-input`, `edit-group-description-input`, `edit-group-currency-option-<CODE>`, `edit-group-theme-picker-button`, `edit-group-manage-members-button` ("+ Add or Invite Members"), `edit-group-delete-button`, `edit-group-cancel-button`, `edit-group-save-button`; heading "Members (n)" | Lists members with name and email. Cancel/Save/Delete are below the fold (scroll or use Back). Save, Delete and member removal are not yet tested. |
+| **Group (expense list)** (Home → tap a card) | `getByTestId`: `expense-list-screen`, `header-title`, `add-expense-button` ("+ Add"), `expenses-flat-list`, `empty-state`, `empty-state-add-button`; `summary-card` (label "Total: GBP 12.00, Your share: GBP 6.00, Balance: owed GBP 6.00"), `expense-item-<id>` (label "Coffee, GBP 12.00, your share: GBP 6.00"), `expense-title-<id>`, `expense-amount-<id>`, `expense-category-<id>` | Summary card says "Tap to see settlement breakdown →" (not yet explored). Each expense card shows "THIS EXPENSE" and "TOTAL TILL NOW" spend and status. |
+| **Create Expense** (group → "+ Add") | `getByTestId`: `edit-expense-paid-by-picker-button`, `edit-expense-title-input`, `edit-expense-currency-input`, `edit-expense-amount-input`, `edit-expense-split-type-picker-button` (Equal), `edit-expense-category-picker-button`, `edit-expense-date-picker-button`, `edit-expense-label-picker-button`, `edit-expense-theme-picker-button`, `split-member-toggle-<userId>`, `accordion-section-header-toggle` (Additional Notes), `edit-expense-save-button`, `edit-expense-cancel-button` | Save raises a native "Success / Expense created" alert. Typing in Title shows `edit-expense-title-suggestions` with `edit-expense-title-suggestion-<id>` ("Coffee — GBP 12"); picking one fills title, amount and category (label and theme only if the past expense had them). Category defaulted to "Food" for "Coffee". Save/Cancel sit below the fold and the keyboard covers them: close the keyboard and scroll first. Validation errors not yet explored. |
+| **About** (⋮ → About) | `getByTestId`: `about-screen`, `about-app-name` ("Expense Manager (Staging)"), `about-version`, `about-environment` ("Environment: Staging"), `about-build`, `about-update` ("<hash> (<date>)", matches the Home banner), `update-check-button`, `device-diagnostics`, `whats-new-section`, `whats-new-release-0` (+ `-date`) | "What's new" mirrors the latest staging release notes on GitHub. "Check for update" is not tapped by any test (would reload the app). |
+| **Themes** / **Labels** (⋮ menu: `home-menu-themes`, `home-menu-labels`) | Themes: `manage-themes-list`, `manage-themes-row-<id>` ("Dark mode — 0 groups, 0 expenses"). Labels: `manage-labels-empty-state` | Labels are created from the expense-editing screen. Management actions not yet explored. |
 
 **Not yet explored — needs a manual walkthrough before writing tests:**
-- Opening a created group (expense list within a group, empty state, totals)
-- Adding/editing/deleting an individual expense
-- Splitting an expense between members / who-owes-who ("settle up")
-- Inviting or managing group members
-- Editing or deleting a group
+- Editing and deleting an individual expense; expense validation (empty title, zero/negative/non-numeric amount)
+- The settlement breakdown behind "Tap to see settlement breakdown →"
+- Edit Group Save / Delete, removing a member (including the creator), and what a Remove does to expenses
+- What "Check for update" does, and whether a pending invite is a real invite
+- Themes and Labels management (create, rename, delete)
 - Any account/profile screen, password reset, or email verification flow
   (the API response includes a `requireEmailVerification` flag — worth
   checking what UI that drives)
 
-Do this exploration once, screenshot each screen (`await
-screen.screenshot()`, write to a PNG, inspect it), and fill in this table
-before writing the next batch of tests — don't guess at element labels.
+Dump each screen with `uiautomator` (see the helper pattern in §4) or take a
+screenshot (`await screen.screenshot()`), and fill in this table before
+writing tests: don't guess at element labels.
 
 ---
 
@@ -167,13 +173,39 @@ before writing the next batch of tests — don't guess at element labels.
   drops the driver's WebSocket. Needs a driver-friendly way to enter long
   text (e.g. chunked typing) before it can be a test.
 
-### P1 — Expense management (pending exploration, see §2)
-- [ ] Add an expense to a group with an amount/description; verify it
-  appears in the group's expense list and any running total updates
+### P1 — Members (regression for staging fixes #143, #144)
+- [x] Inviting a member while creating a group updates the Home member
+  count to "2 members" straight away, and Add reaches the "Members invited"
+  alert instead of WhatsApp Share (`add-member.test.ts`)
+- [x] An invited member is listed in Edit Group with the right count
+  (`add-member.test.ts`)
+- [ ] Remove a member (in Edit Group / the Add Members modal) and the count
+  drops; removing the creator (unclear whether allowed)
+- [ ] Edit Group: rename, change currency, Save; Delete Group
+- [ ] Invalid / duplicate member email: error copy not yet seen
+
+### P1 — Expense management
+- [x] Add an expense to a group; it appears in the list with the right
+  amount and share, and the summary card totals update (`expenses.test.ts`)
+- [x] A new group shows no expenses; cancelling a new expense creates
+  nothing (`expenses.test.ts`)
+- [x] Expense title suggestions (staging fix #180): suggestions appear under
+  the Title without stealing focus, and picking one fills title, amount and
+  category (`expenses.test.ts`)
 - [ ] Edit an existing expense
 - [ ] Delete an expense
-- [ ] Add an expense with invalid amount (negative, zero, non-numeric) —
-  verify validation
+- [ ] Add an expense with invalid input (empty title, zero/negative/
+  non-numeric amount) — verify validation (copy not yet seen)
+- [ ] Settlement breakdown behind the summary card
+- [ ] Split types other than Equal; changing who is in the split
+
+### P1 — About and menu (staging)
+- [x] About shows the staging environment, version, "Check for update" and
+  a "What's new" section (`about.test.ts`)
+- [x] About's "Update" hash matches the hash in the Home banner, read at run
+  time so OTA updates don't break it (`about.test.ts`)
+- [ ] Themes and Labels screens: smoke only so far (Themes lists "Dark
+  mode", Labels is empty); management actions unexplored
 
 ### P2 — Cross-cutting / edge cases
 - [ ] Session persistence: log in, kill and relaunch the app
@@ -183,7 +215,7 @@ before writing the next batch of tests — don't guess at element labels.
   clarifying as a product question, not assuming)
 - [ ] Logout actually clears session: after logout, relaunch and confirm
   Login screen appears, not Home
-- [ ] Empty states render correctly: brand-new account's Home screen,
+- [x] Empty states render correctly: brand-new account's Home screen,
   a group with zero expenses
 
 ### P3 — Non-functional (lower priority, do once the above is stable)
@@ -280,26 +312,41 @@ repeating the investigation:
     (`CreateGroupPage.submit()` and `cancel()` tap the "Group Name *" label).
     When a locator that exists in the dump is "not found", check its bounds.
 
+12. **Fixture setup runs under the default test timeout, before a test's
+    own `testInfo.setTimeout` applies.** A fixture that signs up, creates a
+    group and invites a member takes about a minute, so tests using it timed
+    out at exactly 60s with `WebSocket connection closed`. Give the fixture
+    its own timeout (`groupWithMember: [fn, { timeout: 150_000 }]`) instead of
+    raising the global default.
+
+13. **Mapping a screen by hand.** A throwaway probe test signs up, drives to
+    the screen and sleeps (`await new Promise(r => setTimeout(r, 420_000))`)
+    while you dump it:
+    `adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml`,
+    then read `resource-id` (the `testID`), `content-desc` (the label), `text`
+    and `bounds`. Delete the probe afterwards and never run a test while
+    poking the device. On Windows Git Bash set `MSYS_NO_PATHCONV=1` so
+    `/sdcard/...` isn't rewritten.
+
 ---
 
 ## 5. Suggested next steps, concretely
 
-Done: the P0 auth happy and error paths (`login`, `logout`, `signup`,
-`login-errors`, `signup-errors`; 8 tests, all green on the staging build).
+Done: P0 auth, P1 group creation, P1 members, expenses (add, totals,
+suggestions, cancel) and About, across `login`, `logout`, `signup`,
+`login-errors`, `signup-errors`, `create-group`, `add-member`, `expenses` and
+`about` — 27 tests on the staging build, with occasional driver flake (see
+§4.9–4.10). Plan for the next batch: `docs/superpowers/plans/2026-11-22-next-test-batch.md`.
 
-1. Finish P0: login with an unregistered email, login with empty fields,
-   signup name rejecting digits (see §3).
-2. Do the manual exploration in §2 for group detail and add/edit/delete
-   expense, screenshot each screen, and fill in the app map. Don't write
-   expense tests before this.
-3. Add `CreateGroupPage` plus a `signedInHome` fixture (sign up the fresh
-   `user` and land on Home) so non-auth tests skip the repeated signup
-   boilerplate, then write `tests/create-group.test.ts` for the P1 cases.
-4. Once expense screens are mapped, add `ExpensePage`/`GroupDetailPage`
-   and `tests/expenses.test.ts`.
-5. Consider seeding users/groups through the backend API instead of the
-   UI: signup + logout costs ~40s per test, mostly settle delays.
-6. The signup test runs at ~28s against the 30s default timeout. Raise
-   `testInfo.setTimeout` there, or the default in `mobilewright.config.ts`
-   once cold-start behavior (§4.4) is understood; a warm-up request in
-   global setup would also help.
+1. Explore by hand, then test: edit and delete an expense, expense
+   validation, the settlement breakdown, Edit Group Save/Delete, and removing
+   a member (§2 lists what's unexplored).
+2. Themes and Labels management (create, rename, delete) once explored.
+3. P2: session persistence across an app kill, and logout clearing the
+   session (a product question first).
+4. Speed: seed users and groups through the backend API instead of the UI.
+   Signup plus group setup costs 45–60s per test.
+5. Description 500-char cap needs a driver-friendly way to enter long text.
+6. Raise with the app's developers: #169 (error display), #170 (Group
+   created! alert timing), the creator having a Remove button, and unregistered
+   invitees counting as members.
