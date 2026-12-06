@@ -194,8 +194,7 @@ writing tests: don't guess at element labels.
   category (`expenses.test.ts`)
 - [x] Edit an existing expense: tapping a card opens the same form as Add, titled "Edit Expense"; saving raises a native "Expense updated" alert and the list, share and summary recalculate (`expenses.test.ts`)
 - [x] Delete an expense: `delete-expense-button` at the bottom of the edit form raises a native "Delete Expense" confirmation (`Are you sure you want to delete "<title>"? This cannot be undone.`, CANCEL / DELETE); confirming returns to the empty group, cancelling keeps the form (`expenses.test.ts`)
-- [ ] Add an expense with invalid input (empty title, zero/negative/
-  non-numeric amount) — verify validation (copy not yet seen)
+- [x] Invalid expense input (`expenses.test.ts`): an empty title shows inline "Title is required"; an empty, zero or negative amount shows inline "Amount must be > 0" (the errors sit beside the field at the top of the form, so scroll up to see them); letters in Amount pass the form and are refused by the server with a native "Error / Validation failed. Please check your input." alert (same inline-vs-alert inconsistency as #169). Nothing is created in any case
 - [ ] Settlement breakdown behind the summary card
 - [ ] Split types other than Equal; changing who is in the split
 

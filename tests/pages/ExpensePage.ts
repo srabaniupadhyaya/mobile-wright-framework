@@ -67,6 +67,25 @@ export class ExpensePage {
     await cancel.tap();
   }
 
+  /** Taps Save expecting the form to refuse: no "created" alert is awaited. */
+  async trySave() {
+    await this.screen.pressButton('BACK');
+    const save = this.screen.getByTestId('edit-expense-save-button');
+    await save.scrollIntoViewIfNeeded();
+    await save.tap();
+  }
+
+  /** Inline errors sit beside their field at the top, so scroll the form back up first. */
+  async expectFieldError(text: string) {
+    for (let i = 0; i < 3; i++) await this.screen.swipe('down');
+    await expect(this.screen.getByText(text)).toBeVisible();
+  }
+
+  async expectErrorAlert(text: string) {
+    await expect(this.screen.getByText(text)).toBeVisible();
+    await this.screen.getByText('OK').tap();
+  }
+
   /** Edit form: change the amount, then save. Closes the keyboard with BACK, as the Title label is scrolled away. */
   async changeAmountAndSave(amount: string, alertText: string) {
     await this.screen.getByTestId('edit-expense-amount-input').fill(amount);

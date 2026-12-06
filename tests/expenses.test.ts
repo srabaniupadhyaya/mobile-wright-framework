@@ -138,3 +138,51 @@ test('cancelling the delete confirmation keeps the expense', async ({
   await groupPage.expectLoaded();
   await groupPage.expectExpense('Coffee', 'GBP 12.00', 'GBP 6.00');
 });
+
+// The app refuses these without creating anything; the copy is in ui-strings.
+const invalidExpenses: { name: string; fields: { title?: string; amount?: string }; inline?: string }[] = [
+  { name: 'an empty title', fields: { amount: '12' }, inline: UI.expense.titleRequired },
+  { name: 'an empty amount', fields: { title: 'Tea' }, inline: UI.expense.amountPositive },
+  { name: 'a zero amount', fields: { title: 'Tea', amount: '0' }, inline: UI.expense.amountPositive },
+  { name: 'a negative amount', fields: { title: 'Tea', amount: '-5' }, inline: UI.expense.amountPositive },
+];
+
+for (const { name, fields, inline } of invalidExpenses) {
+  test(`an expense with ${name} is refused and creates nothing`, async ({
+    signedInHome,
+    groupWithMember,
+    groupPage,
+    expensePage,
+  }, testInfo) => {
+    testInfo.setTimeout(150_000);
+
+    await signedInHome.openGroup(groupWithMember.name);
+    await groupPage.openAddExpense();
+    await expensePage.fillForm(fields);
+    await expensePage.trySave();
+    await expensePage.expectFieldError(inline!);
+    await expensePage.cancelFromBottom();
+
+    await groupPage.expectLoaded();
+    await groupPage.expectEmpty();
+  });
+}
+
+test('letters in the amount are rejected with an error alert and create nothing', async ({
+  signedInHome,
+  groupWithMember,
+  groupPage,
+  expensePage,
+}, testInfo) => {
+  testInfo.setTimeout(150_000);
+
+  await signedInHome.openGroup(groupWithMember.name);
+  await groupPage.openAddExpense();
+  await expensePage.fillForm({ title: 'Tea', amount: 'abc' });
+  await expensePage.trySave();
+  await expensePage.expectErrorAlert(UI.expense.rejectedAlert);
+  await expensePage.cancelFromBottom();
+
+  await groupPage.expectLoaded();
+  await groupPage.expectEmpty();
+});

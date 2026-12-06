@@ -13,6 +13,12 @@ export const UI = {
     createdAlert: 'Expense created',
     // Native "Success" alert after saving changes to an existing expense.
     updatedAlert: 'Expense updated',
+    // Inline errors shown beside the field, near the top of the form.
+    titleRequired: 'Title is required',
+    amountPositive: 'Amount must be > 0',
+    // Letters in Amount get past the form and are rejected by the server, which
+    // raises a native alert instead of an inline error (cf. issue #169).
+    rejectedAlert: 'Validation failed. Please check your input.',
   },
   group: {
     // Native "Success" alert after tapping Add on the Add Members step; the
