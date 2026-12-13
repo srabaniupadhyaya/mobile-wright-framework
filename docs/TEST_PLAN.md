@@ -156,6 +156,43 @@ writing tests: don't guess at element labels.
   ("Password must contain special character (!@#$%^&*)"), found while
   probing; other rules (uppercase, digit) not yet checked
 
+### P0 — Broken by the 10 Dec staging release (repaired 13 Dec)
+Staging `e129a4d` (OTA, banner `01a25e8`, PR #205) redesigned the expense list.
+Run on that build (13 Dec): 10 of 14 expense/About tests pass, **4 fail**, all
+on the old card label `"<title>, <amount>, your share: <share>"`, which no
+longer exists on a collapsed card:
+- [x] `an added expense appears in the list with the totals` (`GroupPage.expectExpense`)
+- [x] `editing an expense updates the list and the totals` (`GroupPage.openExpense`)
+- [x] `deleting an expense removes it from the group` (`openExpense`)
+- [x] `cancelling the delete confirmation keeps the expense` (`openExpense`)
+- [x] Mapped the new list by hand on `e129a4d` (13 Dec). **Group list screen:**
+  - Empty group: `empty-state`, `empty-state-add-button` ("Add First Expense"), `add-expense-button`.
+  - Date header: `date-header-<YYYY-MM-DD>` (text `13 Dec 2026`), so it can be found without guessing.
+  - Card, collapsed: `expense-item-<id>` with label `"Paid by you, Coffee, GBP 12.00, your share: GBP 6.00"` (note the new "Paid by <name>, " prefix); parts are `expense-title-<id>`, `expense-amount-<id>`, `expense-paid-by-<id>` (`-label-`, `-name-`), `expense-share-row-<id>` / `expense-share-label-<id>` (text `Your share: GBP 6.00`). The ids are numeric (unknown in advance), so find a card by its label.
+  - Expand arrow: `expense-toggle-<id>`, label "Show details" / "Hide details" (▾ / ▴). Expanded adds `expense-details-<id>` and `expense-category-<id>` (text "Food"), plus "Spend:" and "Status:" rows.
+  - Compact view: `compact-view-switch` (an `android.widget.Switch`). It is **ON by default** (`isChecked: true`) and turning it off sets `isChecked: false`. Still to confirm: that it expands every card at once, and that it persists across a relaunch.
+  - Summary, collapsed: `summary-card-collapsed` > `summary-collapsed-row`, toggle `summary-toggle` labelled "Show summary" / "Hide summary", accessibility label `"Show summary. Balance: Owed GBP 6.00"`. The visible text reads "Owed GBP 6.00"; the old accessibility label said "owed" in lower case, so it changed case too.
+  - Summary, expanded: `summary-card` with the old label `"Total: GBP 12.00, Your share: GBP 6.00, Balance: Owed GBP 6.00"` (the balance word is now "Owed", capitalised) and "Tap to see settlement breakdown →". Expanding it pushes the Compact switch down the screen.
+  - Repaired in `GroupPage` (all 4 pass again on `e129a4d`): `expectExpense` and `openExpense` need the "Paid by <name>, " prefix (payer is "you" for the creator); `expectSummary` taps `summary-toggle` only if `summary-card-collapsed` is showing (the app remembers the choice on the phone, so the state can differ between tests) and expects the capitalised "Owed".
+- [ ] Not yet explored on the new list: tapping the card opens the editor (release notes say yes), the arrow not opening it, Compact view expanding all cards, persistence after relaunch, and the zero-balance "GBP 0.00" text.
+Tapping the card still opens the editor; a miss-tap on the arrow no longer does.
+
+### P1 — New in the 10 Dec release (#204, #205): cover once the list is mapped
+- [ ] Expand/collapse one card with its arrow without opening the editor; the
+  category and spend/status rows show only when expanded
+- [ ] "Compact view" switch collapses/expands every card and is remembered
+  after closing and reopening the app. It persists on the phone, so a test
+  that flips it must put it back or it leaks into later tests
+- [ ] The summary card starts as one balance line; expanding it shows the full
+  card and the settlement-breakdown link
+- [ ] Expenses are grouped under a day header, newest first, date no longer on
+  each card
+- [ ] A settled balance shows a neutral "GBP 0.00" (no red "Owe"); an
+  exactly-zero balance is the case after un-ticking the invited member
+- [ ] #204: edit an expense that has a label, choose "No label", save, reopen:
+  the label is gone ("No theme" still works; Category can't be cleared).
+  Needs a label created first on the Labels screen
+
 ### P1 — Group management
 - [x] Create a group with just the required Group Name; verify it appears
   in the home list (`create-group.test.ts`; default currency GBP shown)
@@ -203,6 +240,13 @@ writing tests: don't guess at element labels.
   a "What's new" section (`about.test.ts`)
 - [x] About's "Update" hash matches the hash in the Home banner, read at run
   time so OTA updates don't break it (`about.test.ts`)
+- [ ] About "Check for update" (`update-check-button`): tapping it adds
+  `update-check-status` reading "You already have the latest update." and the
+  app stays on About (seen on `e129a4d`, no reload). Explored, not automated.
+  The text depends on the build being current, so assert that a status
+  appears, or accept this string only when up to date. The Home banner hash
+  (`01a25e8`) and the release-note commit (`e129a4d`) are different strings for
+  the same build, so never compare banner to GitHub commit
 - [ ] Themes and Labels screens: smoke only so far (Themes lists "Dark
   mode", Labels is empty); management actions unexplored
 
@@ -336,28 +380,59 @@ repeating the investigation:
     the view tree as `android:id/message` / `button1`, so its text is matched
     with `getByText`.
 
+15. **An OTA release can break tests with no APK change.** The app updates
+    itself on launch, so the build under test can change between runs. The
+    10 Dec release (#205) reworded every expense card's label and broke four
+    tests that matched the composed label. Before resuming work after a gap,
+    check the latest release (`gh release list -R navindalmia/expense-manager`)
+    and the Home banner hash, then run `about.test.ts` and `expenses.test.ts`
+    first. Composed labels (`"<title>, <amount>, your share: …"`, the summary
+    card's `"Total: …, Your share: …"`) are the most fragile locators we use;
+    prefer a `testID` when the app has one.
+
 ---
 
 ## 5. Suggested next steps, concretely
 
-Done: P0 auth, P1 group creation, P1 members, expenses (add, totals,
-suggestions, cancel, edit, delete, invalid input) and About, across `login`, `logout`, `signup`,
-`login-errors`, `signup-errors`, `create-group`, `add-member`, `expenses` and
-`about` — 35 tests on the staging build, with occasional driver flake (see
-§4.9–4.10). Plan for the next batch: `docs/superpowers/plans/2026-11-22-next-test-batch.md`.
+Done (on the 21 Nov build): P0 auth, P1 group creation, P1 members, expenses
+(add, totals, suggestions, cancel, edit, delete, invalid input) and About,
+across `login`, `logout`, `signup`, `login-errors`, `signup-errors`,
+`create-group`, `add-member`, `expenses` and `about`: 35 tests, with
+occasional driver flake (§4.9–4.10). On the 10 Dec build (`e129a4d`) 4 expense
+tests broke and were repaired (see "Broken by the 10 Dec staging release"
+in §3); the other 31 still passed. Plan for the next batch:
+`docs/superpowers/plans/2026-11-22-next-test-batch.md`.
 
-1. Explore by hand, then test: Edit Group Save/Delete, removing a member,
-   invalid/duplicate member email, and the settlement breakdown (§2 lists
-   what's unexplored). Split types: un-tick a member now (find the toggle by
-   its "Remove <name> from split" label); custom Amount/Percentage values wait
-   for #201.
-2. Themes and Labels management (create, rename, delete) once explored.
-3. P2: session persistence across an app kill, and logout clearing the
+### Pending, in the order I would do them
+
+1. ~~Repair the 4 broken expense tests~~ Done 13 Dec.
+2. **Cover the 10 Dec changes** (§3 P1): expand/collapse arrow, Compact view
+   switch (and its persistence), collapsed summary card, date headers,
+   neutral zero balance, and #204 clear a label. Same screens as step 1, so do
+   them in the same exploration pass.
+3. **About "Check for update"** (small): tap `update-check-button`, expect
+   `update-check-status`.
+4. **Un-tick a member from the split** (find the toggle by its "Remove <name>
+   from split" label). The zero-balance case also covers the neutral "GBP 0.00".
+5. **Batch B: Edit Group** (rename, currency, Save, Delete Group), **remove a
+   member**, **invalid/duplicate member email**. Explore first.
+6. Themes and Labels management (create, rename, delete). Labels are also
+   needed for the #204 test.
+7. Settlement breakdown behind the summary card.
+8. P2: session persistence across an app kill, and logout clearing the
    session (a product question first).
-4. Speed: seed users and groups through the backend API instead of the UI.
-   Signup plus group setup costs 45–60s per test.
-5. Description 500-char cap needs a driver-friendly way to enter long text.
-6. Raise with the app's developers: #201 (stable `testID`s for per-member
-   split inputs and expense form field errors, raised 6 Dec), #169 (error display), #170 (Group
-   created! alert timing), the creator having a Remove button, and unregistered
-   invitees counting as members.
+9. Remaining signup password rules (uppercase, digit).
+10. Speed: seed users and groups through the backend API instead of the UI.
+    Signup plus group setup costs 45–60s per test.
+11. Description 500-char cap needs a driver-friendly way to enter long text.
+12. P3: rotation, performance sanity.
+
+### Blocked on the app team
+- Custom Amount/Percentage split values: **#201** (stable per-member
+  `testID`s, inline error `testID`s). Raised 6 Dec, still open with no
+  comments on 13 Dec.
+- #169 (inconsistent error display) and #170 (Group created! alert timing):
+  tests document current behavior; expect a pass over `signup-errors` and
+  `create-group` if they change.
+- Also worth raising: the creator having a Remove button, and unregistered
+  invitees counting as members.

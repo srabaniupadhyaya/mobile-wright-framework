@@ -33,7 +33,7 @@ test('an added expense appears in the list with the totals', async ({
   // Equal split between two members: the user's share is half.
   await groupPage.expectLoaded();
   await groupPage.expectExpense('Coffee', 'GBP 12.00', 'GBP 6.00');
-  await groupPage.expectSummary('GBP 12.00', 'GBP 6.00', 'owed GBP 6.00');
+  await groupPage.expectSummary('GBP 12.00', 'GBP 6.00', 'Owed GBP 6.00');
 });
 
 test('cancelling a new expense creates nothing', async ({
@@ -98,7 +98,7 @@ test('editing an expense updates the list and the totals', async ({
 
   await groupPage.expectLoaded();
   await groupPage.expectExpense('Coffee', 'GBP 20.00', 'GBP 10.00');
-  await groupPage.expectSummary('GBP 20.00', 'GBP 10.00', 'owed GBP 10.00');
+  await groupPage.expectSummary('GBP 20.00', 'GBP 10.00', 'Owed GBP 10.00');
 });
 
 test('deleting an expense removes it from the group', async ({
