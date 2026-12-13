@@ -197,3 +197,65 @@ test('letters in the amount are rejected with an error alert and create nothing'
   await groupPage.expectLoaded();
   await groupPage.expectEmpty();
 });
+
+// Staging fix #204 (10 Dec): an expense's label can be set back to "No label".
+test("an expense's label can be cleared", async ({
+  signedInHome,
+  groupWithMember,
+  groupPage,
+  expensePage,
+}, testInfo) => {
+  testInfo.setTimeout(240_000);
+  // Labels belong to the (shared) account, so use a name no other test uses.
+  const label = `Lbl${randomGroupName().slice(-6)}`;
+
+  await signedInHome.openGroup(groupWithMember.name);
+  await groupPage.openAddExpense();
+  await expensePage.fillForm({ title: 'Tea', amount: '5' });
+  await expensePage.closeKeyboard();
+  await expensePage.addLabel(label);
+  await expensePage.expectLabel(label);
+  await expensePage.saveScrolled(UI.expense.createdAlert);
+
+  // The label was saved with the expense.
+  await groupPage.expectLoaded();
+  await groupPage.openExpense('Tea', 'GBP 5.00', 'GBP 2.50');
+  await expensePage.expectLabel(label);
+
+  // Choose "No label", save, and reopen: the label is gone.
+  await expensePage.clearLabel();
+  await expensePage.saveScrolled(UI.expense.updatedAlert);
+  await groupPage.expectLoaded();
+  await groupPage.openExpense('Tea', 'GBP 5.00', 'GBP 2.50');
+  await expensePage.expectLabel(UI.expense.noLabel);
+});
+
+// Staging release of 10 Dec (#205): a settled balance is a neutral "GBP 0.00",
+// not a red "Owe". An expense paid and used only by the user leaves nothing owed.
+test('a settled balance shows a neutral GBP 0.00', async ({
+  signedInHome,
+  groupWithMember,
+  groupPage,
+  expensePage,
+}, testInfo) => {
+  testInfo.setTimeout(240_000);
+
+  await signedInHome.openGroup(groupWithMember.name);
+  await groupPage.openAddExpense();
+  await expensePage.fillForm({ title: 'Solo', amount: '30' });
+  await expensePage.closeKeyboard();
+  await expensePage.excludeFromSplit(groupWithMember.memberEmail.replace(/@.*/, ''));
+  await expensePage.saveScrolled(UI.expense.createdAlert);
+
+  await groupPage.expectLoaded();
+  // The whole amount is the user's share.
+  await groupPage.expectExpense('Solo', 'GBP 30.00', 'GBP 30.00');
+  try {
+    await groupPage.setSummaryExpanded(false);
+    await groupPage.expectSummaryCollapsed('GBP 0.00');
+    await groupPage.setSummaryExpanded(true);
+    await groupPage.expectSummary('GBP 30.00', 'GBP 30.00', 'GBP 0.00');
+  } finally {
+    await groupPage.setSummaryExpanded(false);
+  }
+});

@@ -181,18 +181,28 @@ Tapping the card still opens the editor; a miss-tap on the arrow no longer does.
 - [x] Expand/collapse one card with its arrow without opening the editor; the
   category and spend/status rows show only when expanded (`expense-list.test.ts`)
 - [x] "Compact view" switch collapses/expands every card (`expense-list.test.ts`;
-  restored to on afterwards). **Still open:** it is remembered
-  after closing and reopening the app. It persists on the phone, so a test
+  restored to on afterwards), and it is remembered after the app is
+  terminated and relaunched (`expense-list.test.ts`, via `device.terminateApp` /
+  `launchApp`; the session persists, so the app returns to Home) It persists on the phone, so a test
   that flips it must put it back or it leaks into later tests
 - [x] The summary card shows one balance line; expanding it shows the full
   card (`expense-list.test.ts`). The settlement-breakdown link is not covered
 - [x] Expenses are grouped under a day header (`date-header-<YYYY-MM-DD>`)
   (`expense-list.test.ts`). Newest-first ordering across days is not covered
-- [ ] A settled balance shows a neutral "GBP 0.00" (no red "Owe"); an
-  exactly-zero balance is the case after un-ticking the invited member
-- [ ] #204: edit an expense that has a label, choose "No label", save, reopen:
-  the label is gone ("No theme" still works; Category can't be cleared).
-  Needs a label created first on the Labels screen
+- [x] A settled balance shows a neutral "GBP 0.00" (no red "Owe", no "Even"):
+  collapsed label "Show summary. Balance: GBP 0.00", expanded "Total: GBP 30.00,
+  Your share: GBP 30.00, Balance: GBP 0.00". Reached by un-ticking the invited
+  member from the split, which also covers un-ticking a member (`expenses.test.ts`)
+- [x] #204: edit an expense that has a label, choose "No label", save, reopen:
+  the label is gone (`expenses.test.ts`). Labels are **not** created on the Labels
+  screen (it only lists them: `manage-labels-empty-state`, "Labels are created from
+  the expense-editing screen"). Create one from the label picker on the expense
+  form: `edit-expense-label-picker-button` > `edit-expense-label-add-new-button` >
+  `edit-expense-label-create-input` + `edit-expense-label-create-submit-button`
+  (the new label is selected and the picker closes; the button then reads the
+  name, or "Select label..." when none). In the picker `edit-expense-label-option-0`
+  is "No label", plus `edit-expense-label-filter-input` and
+  `edit-expense-label-modal-close-button` ("Done"). "No theme" was not re-tested
 
 ### P1 — Group management
 - [x] Create a group with just the required Group Name; verify it appears
@@ -423,14 +433,14 @@ in §3); the other 31 still passed. Plan for the next batch:
 ### Pending, in the order I would do them
 
 1. ~~Repair the 4 broken expense tests~~ Done 13 Dec.
-2. **Cover the rest of the 10 Dec changes** (§3 P1): Compact view persistence
-   after a relaunch, the neutral zero balance, and #204 clear a label. The
-   arrow, Compact switch, summary card and date header are done. Same screens as step 1, so do
+2. ~~Cover the 10 Dec changes~~ Done 13 Dec: arrow, Compact switch and its
+   persistence, summary card, date header, neutral zero balance, #204. Not
+   covered: newest-first ordering across days, the settlement-breakdown link,
+   and "No theme". Same screens as step 1, so do
    them in the same exploration pass.
 3. **About "Check for update"** (small): tap `update-check-button`, expect
    `update-check-status`.
-4. **Un-tick a member from the split** (find the toggle by its "Remove <name>
-   from split" label). The zero-balance case also covers the neutral "GBP 0.00".
+4. ~~Un-tick a member from the split~~ Done via the settled-balance test.
 5. **Batch B: Edit Group** (rename, currency, Save, Delete Group), **remove a
    member**, **invalid/duplicate member email**. Explore first.
 6. Themes and Labels management (create, rename, delete). Labels are also

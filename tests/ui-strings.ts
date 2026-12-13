@@ -13,6 +13,8 @@ export const UI = {
     createdAlert: 'Expense created',
     // Native "Success" alert after saving changes to an existing expense.
     updatedAlert: 'Expense updated',
+    // What the label button shows when no label is chosen.
+    noLabel: 'Select label...',
     // Inline errors shown beside the field, near the top of the form.
     titleRequired: 'Title is required',
     amountPositive: 'Amount must be > 0',

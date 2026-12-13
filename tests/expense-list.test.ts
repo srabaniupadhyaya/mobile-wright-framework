@@ -107,3 +107,36 @@ test("an expense is grouped under today's date header", async ({
   await groupPage.expectLoaded();
   await groupPage.expectDateHeader(todayIso());
 });
+
+// Release notes: "The choice is remembered on this phone."
+test('the Compact view choice is remembered after the app restarts', async ({
+  signedInHome,
+  groupWithMember,
+  groupPage,
+  expensePage,
+  device,
+  bundleId,
+}, testInfo) => {
+  testInfo.setTimeout(300_000);
+
+  await signedInHome.openGroup(groupWithMember.name);
+  await groupPage.openAddExpense();
+  await expensePage.createExpense({ title: 'Coffee', amount: '12' }, UI.expense.createdAlert);
+  await groupPage.expectLoaded();
+
+  try {
+    await groupPage.setCompactView(false);
+
+    await device.terminateApp(bundleId!);
+    await device.launchApp(bundleId!);
+
+    // The session persists, so the app comes back on Home.
+    await signedInHome.expectLoaded();
+    await signedInHome.openGroup(groupWithMember.name);
+    await groupPage.expectLoaded();
+    await groupPage.expectCompactView(false);
+  } finally {
+    // Back to the default so later tests start from it.
+    await groupPage.setCompactView(true);
+  }
+});

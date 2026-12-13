@@ -86,6 +86,59 @@ export class ExpensePage {
     await this.screen.getByText('OK').tap();
   }
 
+  /** Closes the keyboard with the hardware BACK button (the Title label may be scrolled away). */
+  async closeKeyboard() {
+    await this.screen.pressButton('BACK');
+  }
+
+  /**
+   * Takes a member out of the split. Each member's toggle is labelled "Remove
+   * <name> from split" (the name is the user's full name, or the local part of
+   * an invited email); its numeric testID is not predictable.
+   */
+  async excludeFromSplit(name: string) {
+    const toggle = this.screen.getByLabel(`Remove ${name} from split`);
+    await toggle.scrollIntoViewIfNeeded();
+    await toggle.tap();
+    await expect(this.screen.getByLabel(`Add ${name} to split`)).toBeVisible();
+  }
+
+  // --- Label picker (create a label from the expense form; #204 clears one) ---
+
+  /** Creates a new label from the picker. The new label is selected and the picker closes. */
+  async addLabel(name: string) {
+    const picker = this.screen.getByTestId('edit-expense-label-picker-button');
+    await picker.scrollIntoViewIfNeeded();
+    await picker.tap();
+    await this.screen.getByTestId('edit-expense-label-add-new-button').tap();
+    await this.screen.getByTestId('edit-expense-label-create-input').fill(name);
+    await this.screen.getByTestId('edit-expense-label-create-submit-button').tap();
+  }
+
+  /** The label button reads the chosen label, or "Select label..." when there is none. */
+  async expectLabel(name: string) {
+    const picker = this.screen.getByTestId('edit-expense-label-picker-button');
+    await picker.scrollIntoViewIfNeeded();
+    await expect(picker).toHaveText(name);
+  }
+
+  /** Picks "No label" (the first option) in the picker. */
+  async clearLabel() {
+    const picker = this.screen.getByTestId('edit-expense-label-picker-button');
+    await picker.scrollIntoViewIfNeeded();
+    await picker.tap();
+    await this.screen.getByTestId('edit-expense-label-option-0').tap();
+  }
+
+  /** Save from wherever the form is scrolled (the bottom), with no keyboard open. */
+  async saveScrolled(alertText: string) {
+    const save = this.screen.getByTestId('edit-expense-save-button');
+    await save.scrollIntoViewIfNeeded();
+    await save.tap();
+    await expect(this.screen.getByText(alertText)).toBeVisible();
+    await this.screen.getByText('OK').tap();
+  }
+
   /** Edit form: change the amount, then save. Closes the keyboard with BACK, as the Title label is scrolled away. */
   async changeAmountAndSave(amount: string, alertText: string) {
     await this.screen.getByTestId('edit-expense-amount-input').fill(amount);

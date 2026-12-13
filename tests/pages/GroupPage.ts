@@ -69,6 +69,12 @@ export class GroupPage {
     else await expect(compact).not.toBeChecked();
   }
 
+  async expectCompactView(on: boolean) {
+    const compact = this.screen.getByTestId('compact-view-switch');
+    if (on) await expect(compact).toBeChecked();
+    else await expect(compact).not.toBeChecked();
+  }
+
   async setSummaryExpanded(expanded: boolean) {
     const collapsed = await this.screen.getByTestId('summary-card-collapsed').isVisible();
     if (collapsed === expanded) await this.screen.getByTestId('summary-toggle').tap();
