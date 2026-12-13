@@ -5,6 +5,9 @@ import { test } from './fixtures.js';
 import { randomGroupName, randomMemberEmail } from './helpers.js';
 import { UI } from './ui-strings.js';
 
+// One signed-in account shared by every test in the run (signup is rate limited).
+test.use({ reuseAccount: true });
+
 test('inviting a member while creating a group updates the Home member count', async ({
   signedInHome,
   createGroupPage,

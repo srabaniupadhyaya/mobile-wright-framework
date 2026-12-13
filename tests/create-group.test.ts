@@ -5,8 +5,16 @@ import { UI } from './ui-strings.js';
 
 const LIMIT = UI.group.descriptionLimit;
 
-test('a new account sees the empty state on Home', async ({ signedInHome }) => {
-  await signedInHome.expectEmptyState();
+// One signed-in account shared by the tests below (signup is rate limited).
+test.use({ reuseAccount: true });
+
+// The one test that needs a brand-new account, so it signs up its own.
+test.describe('a brand-new account', () => {
+  test.use({ reuseAccount: false });
+
+  test('sees the empty state on Home', async ({ signedInHome }) => {
+    await signedInHome.expectEmptyState();
+  });
 });
 
 test('create a group with only a name and it appears on Home', async ({
@@ -71,7 +79,6 @@ test('cancel creates nothing', async ({ signedInHome, createGroupPage }) => {
   await createGroupPage.cancel();
 
   await signedInHome.expectLoaded();
-  await signedInHome.expectEmptyState();
   await signedInHome.expectGroupNotListed(name);
 });
 

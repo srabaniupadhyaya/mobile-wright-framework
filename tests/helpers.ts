@@ -61,6 +61,30 @@ export async function ensureLoggedOut(screen: Screen) {
   await login.expectLoaded();
 }
 
+/**
+ * Like ensureLoggedOut, but keeps the session: backs out of whatever screen a
+ * previous test left open until Home (signed in) or Login shows. Used when a
+ * test file shares one account (`reuseAccount`), so the account is not logged
+ * out and back in for every test; signup and login are both rate limited.
+ */
+export async function returnToHomeOrLogin(screen: Screen) {
+  const home = new HomePage(screen);
+  const signup = new SignupPage(screen);
+  const login = new LoginPage(screen);
+  if (await signup.isValidationAlertVisible()) await signup.dismissValidationAlert();
+  const createGroup = new CreateGroupPage(screen);
+  if (await createGroup.isLoaded()) await createGroup.cancel();
+  if (await home.isLoggedIn()) return;
+  if (await signup.isLoaded()) {
+    await signup.goToLogin();
+    return;
+  }
+  for (let i = 0; i < 4 && !(await login.isLoaded()); i++) {
+    await screen.pressButton('BACK');
+    if (await home.isLoggedIn()) return;
+  }
+}
+
 const BACKEND_URL = 'https://expense-manager-udoo.onrender.com/';
 
 /**

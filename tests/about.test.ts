@@ -1,6 +1,9 @@
 // About screen tests for the Expense Manager staging app.
 import { test } from './fixtures.js';
 
+// One signed-in account shared by every test in the run (signup is rate limited).
+test.use({ reuseAccount: true });
+
 test('About shows the staging environment, version and release notes', async ({
   signedInHome,
   aboutPage,

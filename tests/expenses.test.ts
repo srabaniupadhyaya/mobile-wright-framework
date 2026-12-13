@@ -1,6 +1,10 @@
 // Expense tests for the Expense Manager app. Groups here have two members
 // (the user and an invited address), so an equal split is half of the total.
 import { test } from './fixtures.js';
+
+// One signed-in account shared by every test in the run (signup is rate limited).
+test.use({ reuseAccount: true });
+import { randomGroupName } from './helpers.js';
 import { UI } from './ui-strings.js';
 
 test('a new group shows no expenses', async ({
@@ -63,19 +67,26 @@ test('an expense title suggestion fills in the form', async ({
 }, testInfo) => {
   testInfo.setTimeout(180_000);
 
+  // Suggestions come from all of the account's groups, and the account is shared,
+  // so use a title no other test creates. It keeps the word "Coffee", which the
+  // app files under Food (any other title defaults to Other).
+  const suffix = randomGroupName().slice(-4);
+  const title = `Coffee ${suffix}`;
+  const typed = `Coffee ${suffix[0]}`;
+
   await signedInHome.openGroup(groupWithMember.name);
   await groupPage.openAddExpense();
-  await expensePage.createExpense({ title: 'Coffee', amount: '12' }, UI.expense.createdAlert);
+  await expensePage.createExpense({ title, amount: '12' }, UI.expense.createdAlert);
 
   // A second expense: type a few letters and the earlier one is offered.
   await groupPage.openAddExpense();
-  await expensePage.typeTitle('Cof');
-  await expensePage.expectSuggestion('Coffee — GBP 12');
+  await expensePage.typeTitle(typed);
+  await expensePage.expectSuggestion(`${title} — GBP 12`);
   // Typing carried on in the Title instead of jumping to Amount.
-  await expensePage.expectTitle('Cof');
+  await expensePage.expectTitle(typed);
 
-  await expensePage.pickSuggestion('Coffee — GBP 12');
-  await expensePage.expectTitle('Coffee');
+  await expensePage.pickSuggestion(`${title} — GBP 12`);
+  await expensePage.expectTitle(title);
   await expensePage.expectAmount('12');
   // The category is filled from the past expense ("Food" for a coffee).
   await expensePage.expectCategory('Food');

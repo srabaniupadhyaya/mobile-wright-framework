@@ -56,6 +56,61 @@ export class GroupPage {
     await this.screen.getByLabel(this.cardLabel(title, amount, share, payer)).first().tap();
   }
 
+  // --- Expense list display (staging 10 Dec, #205) -------------------------
+  // The Compact view switch and the summary card's open/closed state are
+  // remembered on the phone, so they can carry over from an earlier test.
+  // Tests that depend on them set them first and put them back afterwards.
+
+  /** Compact view (on by default) keeps every card collapsed. */
+  async setCompactView(on: boolean) {
+    const compact = this.screen.getByTestId('compact-view-switch');
+    if ((await compact.isChecked()) !== on) await compact.tap();
+    if (on) await expect(compact).toBeChecked();
+    else await expect(compact).not.toBeChecked();
+  }
+
+  async setSummaryExpanded(expanded: boolean) {
+    const collapsed = await this.screen.getByTestId('summary-card-collapsed').isVisible();
+    if (collapsed === expanded) await this.screen.getByTestId('summary-toggle').tap();
+  }
+
+  /** The collapsed summary is one balance line: "Show summary. Balance: <balance>". */
+  async expectSummaryCollapsed(balance: string) {
+    await expect(this.screen.getByLabel(`Show summary. Balance: ${balance}`)).toBeVisible();
+  }
+
+  /** Taps the arrow beside the first collapsed card's amount. */
+  async expandFirstCard() {
+    await this.screen.getByLabel('Show details').first().tap();
+  }
+
+  async collapseFirstCard() {
+    await this.screen.getByLabel('Hide details').first().tap();
+  }
+
+  async expectCardCollapsed() {
+    await expect(this.screen.getByLabel('Show details').first()).toBeVisible();
+  }
+
+  /** An expanded card shows its category and the Spend / Status rows. */
+  async expectCardExpanded() {
+    await expect(this.screen.getByLabel('Hide details').first()).toBeVisible();
+    await expect(this.screen.getByText('Status:').first()).toBeVisible();
+  }
+
+  async countCollapsedCards() {
+    return this.screen.getByLabel('Show details').count();
+  }
+
+  async countExpandedCards() {
+    return this.screen.getByLabel('Hide details').count();
+  }
+
+  /** Expenses sit under a day header whose id carries the ISO date. */
+  async expectDateHeader(isoDate: string) {
+    await expect(this.screen.getByTestId(`date-header-${isoDate}`)).toHaveText(/^\d{1,2} [A-Z][a-z]{2} \d{4}$/);
+  }
+
   async goBack() {
     await this.screen.pressButton('BACK');
   }

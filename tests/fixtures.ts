@@ -7,6 +7,7 @@ import {
   randomGroupName,
   randomMemberEmail,
   randomTestUser,
+  returnToHomeOrLogin,
   warmUpBackend,
 } from './helpers.js';
 import { AboutPage } from './pages/AboutPage.js';
@@ -37,11 +38,31 @@ type AppFixtures = {
   screenshotAfterEach: void;
 };
 
-type WorkerFixtures = {
-  warmBackend: void;
+type TestOptions = {
+  /**
+   * Share one signed-in account across the tests of a file (or worker) instead
+   * of signing up a new one per test. The backend limits signups to 5 per IP
+   * per hour and logins to 10 per 15 minutes, so a suite that signs up for
+   * every test cannot finish. Off by default: auth tests need fresh accounts,
+   * and so do tests that assert on a brand-new account (empty Home).
+   */
+  reuseAccount: boolean;
 };
 
-export const test = base.extend<AppFixtures, WorkerFixtures>({
+type WorkerFixtures = {
+  warmBackend: void;
+  sharedAccount: { user: ReturnType<typeof randomTestUser>; registered: boolean };
+};
+
+export const test = base.extend<AppFixtures & TestOptions, WorkerFixtures>({
+  reuseAccount: [false, { option: true }],
+  // The account shared by tests that set `reuseAccount`; signed up on first use.
+  sharedAccount: [
+    async ({}, use) => {
+      await use({ user: randomTestUser(), registered: false });
+    },
+    { scope: 'worker' },
+  ],
   // Once per worker, before the first test: wake the sleeping backend so the
   // first signup of a run doesn't pay the ~70s cold start. Auto, so no test
   // asks for it, and with its own timeout so it can't eat a test's budget.
@@ -81,10 +102,29 @@ export const test = base.extend<AppFixtures, WorkerFixtures>({
   },
   // Signs up the fresh `user` through the UI and returns the Home page, so
   // tests that aren't about auth start signed in without repeating the steps.
-  signedInHome: async ({ loginPage, signupPage, homePage, user }, use) => {
-    await loginPage.goToSignup();
-    await signupPage.signUp(user);
-    await homePage.expectLoaded();
+  signedInHome: async (
+    { loginPage, signupPage, homePage, user, screen, reuseAccount, sharedAccount },
+    use,
+  ) => {
+    if (!reuseAccount) {
+      await loginPage.goToSignup();
+      await signupPage.signUp(user);
+      await homePage.expectLoaded();
+    } else if (!sharedAccount.registered) {
+      // First test to need the shared account in this worker: start from a clean
+      // logged-out app (a session left by an earlier run is somebody else's
+      // account) and sign up once. A new user each attempt, in case an earlier
+      // attempt reached the server before failing.
+      await ensureLoggedOut(screen);
+      sharedAccount.user = randomTestUser();
+      await loginPage.goToSignup();
+      await signupPage.signUp(sharedAccount.user);
+      await homePage.expectLoaded();
+      sharedAccount.registered = true;
+    } else if (!(await homePage.isLoggedIn())) {
+      await loginPage.login(sharedAccount.user.email, sharedAccount.user.password);
+      await homePage.expectLoaded();
+    }
     await use(homePage);
   },
   // Signed in, with one group that already has a second (invited) member, back
@@ -112,9 +152,11 @@ export const test = base.extend<AppFixtures, WorkerFixtures>({
   },
   // The app persists auth state across launches, so every test starts by
   // making sure it is on the Login screen. Auto: no test has to ask for it.
+  // With `reuseAccount` the session is kept instead (see returnToHomeOrLogin).
   startLoggedOut: [
-    async ({ screen }, use) => {
-      await ensureLoggedOut(screen);
+    async ({ screen, reuseAccount }, use) => {
+      if (reuseAccount) await returnToHomeOrLogin(screen);
+      else await ensureLoggedOut(screen);
       await use();
     },
     { auto: true },

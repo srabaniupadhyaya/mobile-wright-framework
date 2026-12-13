@@ -178,15 +178,16 @@ longer exists on a collapsed card:
 Tapping the card still opens the editor; a miss-tap on the arrow no longer does.
 
 ### P1 — New in the 10 Dec release (#204, #205): cover once the list is mapped
-- [ ] Expand/collapse one card with its arrow without opening the editor; the
-  category and spend/status rows show only when expanded
-- [ ] "Compact view" switch collapses/expands every card and is remembered
+- [x] Expand/collapse one card with its arrow without opening the editor; the
+  category and spend/status rows show only when expanded (`expense-list.test.ts`)
+- [x] "Compact view" switch collapses/expands every card (`expense-list.test.ts`;
+  restored to on afterwards). **Still open:** it is remembered
   after closing and reopening the app. It persists on the phone, so a test
   that flips it must put it back or it leaks into later tests
-- [ ] The summary card starts as one balance line; expanding it shows the full
-  card and the settlement-breakdown link
-- [ ] Expenses are grouped under a day header, newest first, date no longer on
-  each card
+- [x] The summary card shows one balance line; expanding it shows the full
+  card (`expense-list.test.ts`). The settlement-breakdown link is not covered
+- [x] Expenses are grouped under a day header (`date-header-<YYYY-MM-DD>`)
+  (`expense-list.test.ts`). Newest-first ordering across days is not covered
 - [ ] A settled balance shows a neutral "GBP 0.00" (no red "Owe"); an
   exactly-zero balance is the case after un-ticking the invited member
 - [ ] #204: edit an expense that has a label, choose "No label", save, reopen:
@@ -390,6 +391,22 @@ repeating the investigation:
     card's `"Total: …, Your share: …"`) are the most fragile locators we use;
     prefer a `testID` when the app has one.
 
+16. **The backend rate limits auth, so do not sign up per test.** Since the
+    #186 hardening (staging 10 Dec, master 12 Dec) `POST /signup` allows 5
+    requests per client IP per hour and `POST /login` 10 per 15 minutes (fixed
+    windows, held in the server's memory, so a restart resets them; see
+    `backend/src/middlewares/rateLimitMiddleware.ts` in the app repo). Past the
+    limit the app shows "Too many requests. Please try again later." and the
+    sign-in fixture fails with Home never loading, which looks like a UI bug.
+    Tests that only need *a* signed-in user set `test.use({ reuseAccount: true })`:
+    one account is signed up per worker and kept (`sharedAccount`,
+    `returnToHomeOrLogin`) instead of a new one per test. Auth tests and tests that
+    need a brand-new account (empty Home) leave it off. Because the account is
+    shared, anything that reads across a user's data (title suggestions come from
+    all of the user's groups) must use titles no other test uses. The real fix
+    is for the staging service to set `RATE_LIMIT_DISABLED=true` (the app team's
+    documented switch for CI/e2e) or raise `RATE_LIMIT_SIGNUP_MAX`.
+
 ---
 
 ## 5. Suggested next steps, concretely
@@ -406,9 +423,9 @@ in §3); the other 31 still passed. Plan for the next batch:
 ### Pending, in the order I would do them
 
 1. ~~Repair the 4 broken expense tests~~ Done 13 Dec.
-2. **Cover the 10 Dec changes** (§3 P1): expand/collapse arrow, Compact view
-   switch (and its persistence), collapsed summary card, date headers,
-   neutral zero balance, and #204 clear a label. Same screens as step 1, so do
+2. **Cover the rest of the 10 Dec changes** (§3 P1): Compact view persistence
+   after a relaunch, the neutral zero balance, and #204 clear a label. The
+   arrow, Compact switch, summary card and date header are done. Same screens as step 1, so do
    them in the same exploration pass.
 3. **About "Check for update"** (small): tap `update-check-button`, expect
    `update-check-status`.
