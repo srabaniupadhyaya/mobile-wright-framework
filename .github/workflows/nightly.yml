@@ -62,11 +62,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: |
-            adb install -r apps/demo-app.apk
-            npx mobilewright install
-            npx mobilewright doctor || true
-            npx mobilewright test --reporter html
+          script: bash .github/scripts/run-on-emulator.sh
 
       - name: Upload report
         if: always()
@@ -75,6 +71,7 @@ jobs:
           name: mobilewright-report
           path: |
             mobilewright-report/
+            ci-diagnostics/
             test-results/
           if-no-files-found: warn
           retention-days: 14
