@@ -1,0 +1,80 @@
+name: Nightly device tests
+
+on:
+  schedule:
+    - cron: '0 2 * * *' # 02:00 UTC daily
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: 'EAS artifact URL for the APK (defaults to the APK_URL repo variable)'
+        required: false
+
+concurrency:
+  group: nightly-device-tests
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      APK_URL: ${{ inputs.apk_url || vars.APK_URL }}
+      BACKEND_URL: https://expense-manager-udoo.onrender.com
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Type-check
+        run: npx tsc --noEmit
+
+      - name: Download APK
+        run: |
+          if [ -z "$APK_URL" ]; then
+            echo "::error::No APK URL. Set the APK_URL repo variable or pass apk_url when dispatching."
+            exit 1
+          fi
+          mkdir -p apps
+          curl -fsSL --retry 3 -o apps/demo-app.apk "$APK_URL"
+          # Must be a zip (APK), not an HTML login/error page.
+          unzip -tq apps/demo-app.apk >/dev/null
+          sha256sum apps/demo-app.apk
+
+      - name: Warm up backend (free tier cold start)
+        run: curl -s -o /dev/null --retry 6 --retry-delay 10 --retry-all-errors --max-time 90 "$BACKEND_URL" || true
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run tests on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install -r apps/demo-app.apk
+            npx mobilewright install
+            npx mobilewright doctor || true
+            npx mobilewright test --reporter html
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobilewright-report
+          path: |
+            mobilewright-report/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 14
