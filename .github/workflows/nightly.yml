@@ -2,7 +2,7 @@ name: Nightly device tests
 
 on:
   schedule:
-    - cron: '0 2 * * *' # 02:00 UTC daily
+    - cron: '0 2 * * 6,0' # 02:00 UTC on Saturday and Sunday only
   workflow_dispatch:
     inputs:
       apk_url:
