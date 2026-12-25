@@ -102,31 +102,36 @@ export const test = base.extend<AppFixtures & TestOptions, WorkerFixtures>({
   },
   // Signs up the fresh `user` through the UI and returns the Home page, so
   // tests that aren't about auth start signed in without repeating the steps.
-  signedInHome: async (
-    { loginPage, signupPage, homePage, user, screen, reuseAccount, sharedAccount },
-    use,
-  ) => {
-    if (!reuseAccount) {
-      await loginPage.goToSignup();
-      await signupPage.signUp(user);
-      await homePage.expectLoaded();
-    } else if (!sharedAccount.registered) {
-      // First test to need the shared account in this worker: start from a clean
-      // logged-out app (a session left by an earlier run is somebody else's
-      // account) and sign up once. A new user each attempt, in case an earlier
-      // attempt reached the server before failing.
-      await ensureLoggedOut(screen);
-      sharedAccount.user = randomTestUser();
-      await loginPage.goToSignup();
-      await signupPage.signUp(sharedAccount.user);
-      await homePage.expectLoaded();
-      sharedAccount.registered = true;
-    } else if (!(await homePage.isLoggedIn())) {
-      await loginPage.login(sharedAccount.user.email, sharedAccount.user.password);
-      await homePage.expectLoaded();
-    }
-    await use(homePage);
-  },
+  // Signup alone takes ~28s on the free-tier backend and fixture setup counts
+  // against the 60s test timeout, so it gets its own budget (like groupWithMember).
+  signedInHome: [
+    async (
+      { loginPage, signupPage, homePage, user, screen, reuseAccount, sharedAccount },
+      use,
+    ) => {
+      if (!reuseAccount) {
+        await loginPage.goToSignup();
+        await signupPage.signUp(user);
+        await homePage.expectLoaded();
+      } else if (!sharedAccount.registered) {
+        // First test to need the shared account in this worker: start from a clean
+        // logged-out app (a session left by an earlier run is somebody else's
+        // account) and sign up once. A new user each attempt, in case an earlier
+        // attempt reached the server before failing.
+        await ensureLoggedOut(screen);
+        sharedAccount.user = randomTestUser();
+        await loginPage.goToSignup();
+        await signupPage.signUp(sharedAccount.user);
+        await homePage.expectLoaded();
+        sharedAccount.registered = true;
+      } else if (!(await homePage.isLoggedIn())) {
+        await loginPage.login(sharedAccount.user.email, sharedAccount.user.password);
+        await homePage.expectLoaded();
+      }
+      await use(homePage);
+    },
+    { timeout: 150_000 },
+  ],
   // Signed in, with one group that already has a second (invited) member, back
   // on Home. Groups of two give predictable equal-split figures in expenses.
   // Setup alone (signup, create, invite) takes about a minute, and fixture

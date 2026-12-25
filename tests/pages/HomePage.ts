@@ -66,6 +66,14 @@ export class HomePage {
     return hash;
   }
 
+  /**
+   * Whether the banner carries an OTA update hash ("... | upd <hash> ..."). A
+   * fresh install runs the embedded build and says "embedded build" instead.
+   */
+  async hasBannerVersion() {
+    return this.screen.getByText(/upd [0-9a-f]+/).isVisible({ timeout: 3000 });
+  }
+
   async openMenu() {
     await this.screen.getByTestId('home-menu-button').tap();
   }

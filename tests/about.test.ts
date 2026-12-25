@@ -20,6 +20,12 @@ test('About "Update" matches the version in the Home banner', async ({
   signedInHome,
   aboutPage,
 }) => {
+  // A fresh install (e.g. CI) runs the embedded build, which has no OTA hash.
+  test.skip(
+    !(await signedInHome.hasBannerVersion()),
+    'Banner says "embedded build": no OTA update applied, so there is no version to compare',
+  );
+
   // Read the hash from the banner at run time: OTA updates change it between
   // runs, so it must not be hard-coded.
   const hash = await signedInHome.bannerVersion();
