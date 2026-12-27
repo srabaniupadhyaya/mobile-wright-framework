@@ -9,9 +9,11 @@ export class HomePage {
     this.screen = screen;
   }
 
-  async expectLoaded() {
-    await expect(this.screen.getByTestId('home-screen')).toBeVisible();
-    await expect(this.screen.getByTestId('home-menu-button')).toBeVisible();
+  /** `timeout` (ms) overrides the default wait, e.g. right after a slow signup. */
+  async expectLoaded(timeout?: number) {
+    const options = timeout === undefined ? {} : { timeout };
+    await expect(this.screen.getByTestId('home-screen')).toBeVisible(options);
+    await expect(this.screen.getByTestId('home-menu-button')).toBeVisible(options);
   }
 
   async expectNotLoaded() {

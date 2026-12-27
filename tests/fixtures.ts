@@ -54,6 +54,10 @@ type WorkerFixtures = {
   sharedAccount: { user: ReturnType<typeof randomTestUser>; registered: boolean };
 };
 
+// How long to wait for Home after a signup. The first signup of a run can be
+// slow on the free-tier backend, and the default ~5s assertion wait was too short.
+const SIGNUP_HOME_WAIT_MS = 30_000;
+
 export const test = base.extend<AppFixtures & TestOptions, WorkerFixtures>({
   reuseAccount: [false, { option: true }],
   // The account shared by tests that set `reuseAccount`; signed up on first use.
@@ -112,7 +116,7 @@ export const test = base.extend<AppFixtures & TestOptions, WorkerFixtures>({
       if (!reuseAccount) {
         await loginPage.goToSignup();
         await signupPage.signUp(user);
-        await homePage.expectLoaded();
+        await homePage.expectLoaded(SIGNUP_HOME_WAIT_MS);
       } else if (!sharedAccount.registered) {
         // First test to need the shared account in this worker: start from a clean
         // logged-out app (a session left by an earlier run is somebody else's
@@ -122,7 +126,7 @@ export const test = base.extend<AppFixtures & TestOptions, WorkerFixtures>({
         sharedAccount.user = randomTestUser();
         await loginPage.goToSignup();
         await signupPage.signUp(sharedAccount.user);
-        await homePage.expectLoaded();
+        await homePage.expectLoaded(SIGNUP_HOME_WAIT_MS);
         sharedAccount.registered = true;
       } else if (!(await homePage.isLoggedIn())) {
         await loginPage.login(sharedAccount.user.email, sharedAccount.user.password);
