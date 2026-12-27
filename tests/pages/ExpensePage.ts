@@ -81,6 +81,11 @@ export class ExpensePage {
     await expect(this.screen.getByText(text)).toBeVisible();
   }
 
+  /** The Amount field never holds a minus sign: the app drops input that starts with "-". */
+  async expectAmountHasNoMinus() {
+    await expect(this.screen.getByTestId('edit-expense-amount-input')).not.toContainText('-');
+  }
+
   async expectErrorAlert(text: string) {
     await expect(this.screen.getByText(text)).toBeVisible();
     await this.screen.getByText('OK').tap();

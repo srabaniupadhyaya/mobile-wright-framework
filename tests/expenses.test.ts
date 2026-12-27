@@ -155,7 +155,6 @@ const invalidExpenses: { name: string; fields: { title?: string; amount?: string
   { name: 'an empty title', fields: { amount: '12' }, inline: UI.expense.titleRequired },
   { name: 'an empty amount', fields: { title: 'Tea' }, inline: UI.expense.amountPositive },
   { name: 'a zero amount', fields: { title: 'Tea', amount: '0' }, inline: UI.expense.amountPositive },
-  { name: 'a negative amount', fields: { title: 'Tea', amount: '-5' }, inline: UI.expense.amountPositive },
 ];
 
 for (const { name, fields, inline } of invalidExpenses) {
@@ -178,6 +177,29 @@ for (const { name, fields, inline } of invalidExpenses) {
     await groupPage.expectEmpty();
   });
 }
+
+// The app drops any Amount input that starts with "-" (EditExpenseScreen and
+// CreateExpenseScreen: "Reject negative amounts"), so a negative amount can't be
+// entered at all. That is input filtering, not the inline "Amount must be > 0"
+// error, and depending on how the text is entered the field ends up empty or
+// holding "5". Either way it never holds a minus sign; nothing is saved here.
+test('a minus sign cannot be typed into the amount', async ({
+  signedInHome,
+  groupWithMember,
+  groupPage,
+  expensePage,
+}, testInfo) => {
+  testInfo.setTimeout(150_000);
+
+  await signedInHome.openGroup(groupWithMember.name);
+  await groupPage.openAddExpense();
+  await expensePage.fillForm({ title: 'Tea', amount: '-5' });
+  await expensePage.expectAmountHasNoMinus();
+  await expensePage.cancelFromBottom();
+
+  await groupPage.expectLoaded();
+  await groupPage.expectEmpty();
+});
 
 test('letters in the amount are rejected with an error alert and create nothing', async ({
   signedInHome,
