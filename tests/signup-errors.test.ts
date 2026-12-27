@@ -15,7 +15,7 @@ test('signup with an already-registered email shows an error', async ({
 
   await loginPage.goToSignup();
   await signupPage.signUp(user);
-  await homePage.expectLoaded();
+  await homePage.expectLoadedAfterSignup();
   await homePage.logOut();
   await loginPage.expectLoaded();
 

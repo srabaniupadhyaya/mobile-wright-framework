@@ -16,5 +16,5 @@ test('user can sign up with a new random account', async ({
   await signupPage.signUp(user);
 
   // Signup succeeds and navigates to the home screen.
-  await homePage.expectLoaded();
+  await homePage.expectLoadedAfterSignup();
 });

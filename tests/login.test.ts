@@ -16,7 +16,7 @@ test('user can log in with an existing account', async ({
   await loginPage.goToSignup();
   await signupPage.expectLoaded();
   await signupPage.signUp(user);
-  await homePage.expectLoaded();
+  await homePage.expectLoadedAfterSignup();
 
   // Log out, then wait for the Login screen.
   await homePage.logOut();

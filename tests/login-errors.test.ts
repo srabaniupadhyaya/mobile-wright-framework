@@ -13,7 +13,7 @@ test('login with a wrong password shows an error and stays on Login', async ({
 
   await loginPage.goToSignup();
   await signupPage.signUp(user);
-  await homePage.expectLoaded();
+  await homePage.expectLoadedAfterSignup();
   await homePage.logOut();
   await loginPage.expectLoaded();
 

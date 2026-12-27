@@ -16,6 +16,14 @@ export class HomePage {
     await expect(this.screen.getByTestId('home-menu-button')).toBeVisible(options);
   }
 
+  /**
+   * Home right after a signup. The signup request can be slow on the free-tier
+   * backend, so wait up to 30s instead of the default ~5s assertion wait.
+   */
+  async expectLoadedAfterSignup() {
+    await this.expectLoaded(30_000);
+  }
+
   async expectNotLoaded() {
     await expect(this.screen.getByTestId('home-menu-button')).not.toBeVisible();
   }

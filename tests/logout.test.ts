@@ -17,7 +17,7 @@ test('user can log out after signing up', async ({
   await loginPage.goToSignup();
   await signupPage.expectLoaded();
   await signupPage.signUp(user);
-  await homePage.expectLoaded();
+  await homePage.expectLoadedAfterSignup();
 
   // Log out.
   await homePage.logOut();
