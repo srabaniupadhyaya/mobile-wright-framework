@@ -10,7 +10,8 @@ test('user can log in with an existing account', async ({
 }, testInfo) => {
   // Signup + logout + login, plus the settle time after logout for the
   // driver's WebSocket to reconnect, runs past the default 30s timeout.
-  testInfo.setTimeout(90_000);
+  // Signup alone takes ~50s on the free-tier backend, so allow 150s.
+  testInfo.setTimeout(150_000);
 
   // Sign up a fresh account to reach the home screen.
   await loginPage.goToSignup();

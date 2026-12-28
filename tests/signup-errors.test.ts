@@ -10,8 +10,8 @@ test('signup with an already-registered email shows an error', async ({
   homePage,
   user,
 }, testInfo) => {
-  // Two signups + logout + settle time.
-  testInfo.setTimeout(120_000);
+  // Two signups (~50s each on the free-tier backend) + logout + settle time.
+  testInfo.setTimeout(240_000);
 
   await loginPage.goToSignup();
   await signupPage.signUp(user);
@@ -34,7 +34,8 @@ test('signup with digits in the name shows an inline error', async ({
   homePage,
   user,
 }, testInfo) => {
-  testInfo.setTimeout(60_000);
+  // Submitting the form still takes a request to the slow free-tier backend.
+  testInfo.setTimeout(150_000);
 
   await loginPage.goToSignup();
   await signupPage.expectLoaded();

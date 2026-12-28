@@ -9,7 +9,8 @@ test('login with a wrong password shows an error and stays on Login', async ({
   user,
 }, testInfo) => {
   // Signup + logout + settle time runs past the default 30s timeout.
-  testInfo.setTimeout(90_000);
+  // Signup alone takes ~50s on the free-tier backend, so allow 150s.
+  testInfo.setTimeout(150_000);
 
   await loginPage.goToSignup();
   await signupPage.signUp(user);

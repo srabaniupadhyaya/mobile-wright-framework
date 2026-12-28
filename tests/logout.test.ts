@@ -10,8 +10,9 @@ test('user can log out after signing up', async ({
 }, testInfo) => {
   // The full signup + logout round trip, plus the settle time inside
   // HomePage.logOut() for the driver's WebSocket to reconnect, runs past
-  // the default 30s test timeout.
-  testInfo.setTimeout(60_000);
+  // the default test timeout. Signup alone takes ~50s on the free-tier
+  // backend, so allow 150s.
+  testInfo.setTimeout(150_000);
 
   // Sign up a fresh account to reach the home screen.
   await loginPage.goToSignup();
