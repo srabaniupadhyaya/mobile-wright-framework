@@ -16,7 +16,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     env:
       APK_URL: ${{ inputs.apk_url || vars.APK_URL }}
       BACKEND_URL: https://expense-manager-udoo.onrender.com

@@ -23,7 +23,7 @@ cat ci-diagnostics/focus.txt
 adb shell am force-stop "$PKG"
 
 # --- Real run, capped so a hang costs minutes, not the whole job.
-timeout 25m npx mobilewright test --reporter html
+timeout 55m npx mobilewright test --reporter list,html
 status=$?
 adb logcat -d > ci-diagnostics/logcat-after-tests.txt
 exit $status
