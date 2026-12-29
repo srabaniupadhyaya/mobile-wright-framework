@@ -20,9 +20,13 @@ export class HomePage {
     await expect(this.screen.getByTestId('home-menu-button')).toBeVisible({ timeout });
   }
 
-  /** Home right after a signup (the slowest request); same wait as `expectLoaded`. */
+  /**
+   * Home right after a signup, the slowest request: ~50s normally and longer
+   * for the first signup of a cold CI run. This is only a limit; the check
+   * returns as soon as Home is visible.
+   */
   async expectLoadedAfterSignup() {
-    await this.expectLoaded();
+    await this.expectLoaded(90_000);
   }
 
   async expectNotLoaded() {

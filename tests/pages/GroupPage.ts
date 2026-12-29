@@ -52,13 +52,18 @@ export class GroupPage {
     return `Paid by ${payer}, ${title}, ${amount}, your share: ${share}`;
   }
 
+  // The list refreshes from the slow free-tier backend after a save, so a card
+  // can take longer than the default ~5s to show. These are limits, not waits:
+  // each call returns as soon as the card is there.
   async expectExpense(title: string, amount: string, share: string, payer = 'you') {
-    await expect(this.screen.getByLabel(this.cardLabel(title, amount, share, payer)).first()).toBeVisible();
+    await expect(this.screen.getByLabel(this.cardLabel(title, amount, share, payer)).first()).toBeVisible({
+      timeout: 30_000,
+    });
   }
 
   /** Opens the Edit Expense form by tapping the expense's card. */
   async openExpense(title: string, amount: string, share: string, payer = 'you') {
-    await this.screen.getByLabel(this.cardLabel(title, amount, share, payer)).first().tap();
+    await this.screen.getByLabel(this.cardLabel(title, amount, share, payer)).first().tap({ timeout: 30_000 });
   }
 
   // --- Expense list display (staging 10 Dec, #205) -------------------------
