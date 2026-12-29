@@ -22,6 +22,8 @@ npx mobilewright test tests/login.test.ts     # run a single file
 npx mobilewright test tests/login.test.ts --reporter html  # HTML report incl. screenshots
 npm run test:report                           # run, then generate the HTML report
 npm run report                                # serve the last HTML report
+npm run ci-report                             # download + serve the latest CI run's report
+npm run ci-report -- <run-id>                 # a specific CI run (id is the end of its URL)
 npx tsc --noEmit                              # type-check (must pass before every commit)
 ```
 
@@ -29,6 +31,12 @@ There is no lint script. `npx tsc --noEmit` is the only static check, and
 it's load-bearing: `tsconfig.json` uses `"module": "nodenext"`, which means
 relative imports must use explicit `.js` extensions even in `.ts` files
 (`from './helpers.js'`, not `'./helpers'`) or `tsc` fails with TS2835.
+
+A `PostToolUse` hook (`.claude/settings.json` → `.claude/hooks/typecheck.mjs`)
+runs `npx tsc --noEmit` after every Write/Edit of a `.ts` file or
+`tsconfig*.json` and hands any errors back. It adds ~2s per edit; an error
+right after the first of two related edits can be expected and clears with the
+second.
 
 **Diagnostics** (mobilewright's own CLI, not project-specific — useful when
 tests fail mysteriously, before suspecting the test code):
@@ -39,16 +47,21 @@ npx mobilewright install     # installs the mobilewright agent on a connected de
 npx mobilewright inspect     # opens the Mobilewright Inspector (browser UI) for live element inspection
 ```
 
-Device runs are never parallel — there is exactly one emulator
+Device runs are never parallel — locally there is exactly one emulator
 (`emulator-5554`, AVD `Pixel_10_Pro_XL`). Never invoke `mobilewright test`
-concurrently with another run.
+concurrently with another run, and never use `--workers 2` on one emulator
+(both workers would drive the same app). CI gets its own emulator per job.
+
+The laptop is short on RAM (~16 GB). Before a long local run, close Chrome and
+VS Code, and start the emulator headless (`-no-window -no-audio`, see the
+restart-emulator skill); a low-memory kill stops background runs part-way.
 
 ## Architecture
 
 **Page Object Model + custom fixtures**, layered as:
 
 - `tests/pages/*.ts` — one class per app screen (`LoginPage`, `SignupPage`,
-  `HomePage`). Each class owns that screen's locators and any workaround
+  `HomePage`, `GroupPage`, `ExpensePage`, ...). Each class owns that screen's locators and any workaround
   needed to interact with it reliably (keyboard dismissal, settle delays),
   and exposes intent-level methods (`signup.signUp(user)`, `home.logOut()`).
   **Tests never call `screen.getBy*` directly** — all locators live in
@@ -75,7 +88,11 @@ concurrently with another run.
   test hard-codes UI copy. Update this file, not the test, when the app's
   copy changes.
 - `mobilewright.config.ts` — `testDir`, `platform: 'android'`, `bundleId`,
-  and the default 30s test timeout.
+  and the default 60s test timeout. Tests that sign up set their own
+  (`testInfo.setTimeout(150_000)`), and fixtures that sign up have their own
+  fixture `timeout`, because fixture setup counts against the test's budget.
+- `.github/` — the CI workflow and its emulator script (see "CI" below).
+- `scripts/ci-report.mjs` — behind `npm run ci-report`.
 
 **Why fixtures wrap page objects**: this removes the three-line
 "`new LoginPage(screen)` / `new SignupPage(screen)` / `new HomePage(screen)`"
@@ -112,8 +129,69 @@ These are hard-won and will waste time again if re-discovered:
   while can exceed the test timeout, looking exactly like a hung UI. Worth
   checking before assuming a real regression, but don't wave away every
   timeout as this without checking either.
+- **Signup is slow (~50s, longer for the first one of a cold CI run).**
+  After a signup, wait for Home with `HomePage.expectLoadedAfterSignup()`
+  (limit 90s), never a bare `expectLoaded()`. Screens that load from the
+  backend (Home, a group's list, an expense card) show a spinner first; their
+  page-class waits use generous limits (30s) for that reason.
+- **Raise limits, never add sleeps.** A longer `timeout` on `toBeVisible`/`tap`
+  returns the moment the element is there, so it costs nothing on a passing
+  run. A fixed sleep always costs its full length. The only fixed settle
+  delays allowed are the known driver-reconnect ones in `HomePage.logOut()`
+  and `SignupPage.submit()`.
+- **A driver call can hang far past the test timeout** (seen: a test "taking"
+  46 minutes; `RPC call "device.dump.ui" timed out`). CI caps the test step
+  with `timeout 55m` so a hang can't consume the whole job.
+- **The staging signup/login rate limit** (5 signups per IP per hour, see
+  `docs/TEST_PLAN.md` lesson 16) has been switched off on staging, so tests
+  may sign up freely. If tests suddenly fail with Home never loading after
+  signup, check for a "Too many requests" message first.
 - Full name field only accepts letters/spaces/hyphens/apostrophes; email
   and password fields have no such restriction.
+- **The Amount field drops input that starts with `-`** (app code: "Reject
+  negative amounts"), so a negative amount can't be entered; it is not an
+  inline validation error.
+
+## Before calling a failure an app regression
+
+Several "regressions" in this project turned out to be test or environment
+problems. Before reporting one:
+
+1. Read the failure's screenshot and error, not just the assertion text. The
+   HTML report (`npm run ci-report`) attaches a `final-screen` for each test.
+2. Check the app source for the behavior: `navindalmia/expense-manager` is
+   public (`gh search code`, `gh api repos/navindalmia/expense-manager/...`).
+   A test may rely on how input is entered, not on what the app does.
+3. Confirm the build under test: compare the APK's sha256 with the one CI uses
+   and read the staging banner (`embedded build` or `upd <hash>`).
+4. Rerun the failing test alone before treating it as reproducible.
+   `WebSocket connection closed` and first-test-of-the-run timeouts are known
+   flakes with known fixes.
+5. Say "test out of date" or "cause unknown" unless the app code or its history
+   supports "regression".
+
+## CI
+
+`.github/workflows/nightly.yml` runs the whole suite on an emulator on
+`ubuntu-latest` (via `.github/scripts/run-on-emulator.sh`):
+
+- **When:** Saturday and Sunday 02:00 UTC (GitHub often starts it hours late),
+  or manually from the Actions tab. Don't trigger a second run while one is in
+  progress; runs queue behind each other.
+- **APK:** downloaded from the `APK_URL` repository **secret** (an EAS
+  artifact link). The repo is public, so it is a secret to keep it masked in
+  logs. Leave the manual `apk_url` input empty; a typed value is visible. A
+  new build means updating the secret (Settings → Secrets and variables →
+  Actions).
+- **Limits:** the test step is capped at 55 minutes and the job at 75. A full
+  run takes about 41 minutes (about 55s per test).
+- **Report:** the `mobilewright-report` artifact (HTML report plus
+  `ci-diagnostics/`) is uploaded even when tests fail and is kept 14 days. Open
+  it with `npm run ci-report`: it downloads and serves it locally, keeps each
+  run in `ci-reports/<run-id>/` (gitignored), and deletes saved runs older than
+  30 days on every run (`--no-prune` to skip).
+- **Run logs** of a public repo are readable by anyone. Don't print secrets in
+  steps.
 
 ## Project-specific skills
 
