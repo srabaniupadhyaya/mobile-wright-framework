@@ -70,12 +70,15 @@ test('an expense title suggestion fills in the form', async ({
   // Suggestions come from all of the account's groups, and the account is shared.
   // This expense stays on the account, so it must not start with a word that
   // other tests type: with "Coffee xxxx" here, a later test typing "Coffee" was
-  // offered it, and its amount "12" ended up appended to the title. Use a unique
-  // title with a word of its own. "Dinner" is also filed under Food (any word
-  // the app doesn't know defaults to Other), so the category check still holds.
-  const suffix = randomGroupName().slice(-4);
-  const title = `Dinner ${suffix}`;
-  const typed = `Dinner ${suffix[0]}`;
+  // offered it, and its amount "12" ended up appended to the title. So the title
+  // starts with a random word that is new on every run, and what the test types
+  // is the start of that word, which no other test or run can share.
+  // The keyword goes last: the app files a title under Food when it has the
+  // whole word "dinner" anywhere in it (backend categoryKeywordDictionary), and
+  // under Other otherwise, which would make the category check below meaningless.
+  const word = randomGroupName().slice(-8).toLowerCase();
+  const title = `${word} dinner`;
+  const typed = word.slice(0, 4);
 
   await signedInHome.openGroup(groupWithMember.name);
   await groupPage.openAddExpense();
@@ -91,7 +94,7 @@ test('an expense title suggestion fills in the form', async ({
   await expensePage.pickSuggestion(`${title} — GBP 12`);
   await expensePage.expectTitle(title);
   await expensePage.expectAmount('12');
-  // The category is filled from the past expense ("Food" for a coffee).
+  // The category is filled from the past expense ("Food" for a dinner).
   await expensePage.expectCategory('Food');
 });
 
