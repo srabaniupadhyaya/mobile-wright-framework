@@ -8,6 +8,7 @@
 // reopened without downloading again. Needs the GitHub CLI (`gh`), logged in.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { join } from 'node:path';
 
 const args = process.argv.slice(2);
@@ -63,6 +64,22 @@ if (downloadOnly) {
   process.exit(0);
 }
 
-// Serves until you press Ctrl+C.
-const serve = run(`npx mobilewright show-report "${join(dir, 'mobilewright-report')}"`, { stdio: 'inherit' });
+// The default port (9323) is often taken by another report server, so use the
+// first free port from there.
+async function freePort(start) {
+  for (let port = start; port < start + 50; port++) {
+    const free = await new Promise((resolve) => {
+      const probe = createServer().once('error', () => resolve(false));
+      probe.listen(port, 'localhost', () => probe.close(() => resolve(true)));
+    });
+    if (free) return port;
+  }
+  throw new Error(`No free port found from ${start}`);
+}
+
+const port = await freePort(9323);
+console.log(`Serving run ${runId} at http://localhost:${port}  (Ctrl+C to stop)`);
+const serve = run(`npx mobilewright show-report --port ${port} "${join(dir, 'mobilewright-report')}"`, {
+  stdio: 'inherit',
+});
 process.exit(serve.status ?? 0);
