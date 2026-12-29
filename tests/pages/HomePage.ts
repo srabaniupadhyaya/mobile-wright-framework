@@ -9,19 +9,20 @@ export class HomePage {
     this.screen = screen;
   }
 
-  /** `timeout` (ms) overrides the default wait, e.g. right after a slow signup. */
-  async expectLoaded(timeout?: number) {
-    const options = timeout === undefined ? {} : { timeout };
-    await expect(this.screen.getByTestId('home-screen')).toBeVisible(options);
-    await expect(this.screen.getByTestId('home-menu-button')).toBeVisible(options);
+  /**
+   * Home shows a "Loading groups..." spinner while the free-tier backend
+   * answers, which on CI outlasts the default ~5s assertion wait. The check
+   * returns as soon as Home is visible, so a longer limit costs nothing when
+   * the app is fast.
+   */
+  async expectLoaded(timeout = 30_000) {
+    await expect(this.screen.getByTestId('home-screen')).toBeVisible({ timeout });
+    await expect(this.screen.getByTestId('home-menu-button')).toBeVisible({ timeout });
   }
 
-  /**
-   * Home right after a signup. The signup request can be slow on the free-tier
-   * backend, so wait up to 30s instead of the default ~5s assertion wait.
-   */
+  /** Home right after a signup (the slowest request); same wait as `expectLoaded`. */
   async expectLoadedAfterSignup() {
-    await this.expectLoaded(30_000);
+    await this.expectLoaded();
   }
 
   async expectNotLoaded() {

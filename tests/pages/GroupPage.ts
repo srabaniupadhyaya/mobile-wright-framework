@@ -9,8 +9,13 @@ export class GroupPage {
     this.screen = screen;
   }
 
-  async expectLoaded() {
-    await expect(this.screen.getByTestId('expense-list-screen')).toBeVisible();
+  /**
+   * A group's list shows a "Loading expenses..." spinner while the free-tier
+   * backend answers, which on CI outlasts the default ~5s assertion wait. The
+   * check returns as soon as the list is visible.
+   */
+  async expectLoaded(timeout = 30_000) {
+    await expect(this.screen.getByTestId('expense-list-screen')).toBeVisible({ timeout });
   }
 
   async expectGroupName(name: string) {
