@@ -3,6 +3,10 @@
 //   npm run ci-report                  # latest run of the nightly workflow
 //   npm run ci-report -- 52365765275   # a specific run id
 //   npm run ci-report -- 52365765275 --download-only
+//   npm run ci-report -- --no-prune    # keep old downloads this time
+//   npm run ci-report -- --prune 90    # one-off cleanup, then exit
+//
+// Every normal run first deletes downloaded runs older than 30 days.
 //
 // Each run is kept in ci-reports/<run-id>/ (gitignored), so past runs can be
 // reopened without downloading again. Needs the GitHub CLI (`gh`), logged in.
@@ -13,7 +17,25 @@ import { join } from 'node:path';
 
 const args = process.argv.slice(2);
 
-// npm run ci-report -- --prune 30   deletes downloaded runs older than 30 days.
+// Downloaded runs older than this are deleted at the start of every run.
+const DEFAULT_PRUNE_DAYS = 30;
+
+// Deletes downloaded runs older than `days`, never the one named in `keep`.
+function prune(days, keep) {
+  const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+  let removed = 0;
+  for (const name of existsSync('ci-reports') ? readdirSync('ci-reports') : []) {
+    const dir = join('ci-reports', name);
+    if (name !== keep && statSync(dir).mtimeMs < cutoff) {
+      rmSync(dir, { recursive: true, force: true });
+      console.log(`Removed ${dir} (older than ${days} days)`);
+      removed++;
+    }
+  }
+  return removed;
+}
+
+// npm run ci-report -- --prune 90   one-off cleanup with a different age, then exit.
 const pruneAt = args.indexOf('--prune');
 if (pruneAt !== -1) {
   const days = Number(args[pruneAt + 1]);
@@ -21,17 +43,7 @@ if (pruneAt !== -1) {
     console.error('Usage: npm run ci-report -- --prune <days>');
     process.exit(1);
   }
-  const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
-  let removed = 0;
-  for (const name of existsSync('ci-reports') ? readdirSync('ci-reports') : []) {
-    const dir = join('ci-reports', name);
-    if (statSync(dir).mtimeMs < cutoff) {
-      rmSync(dir, { recursive: true, force: true });
-      console.log(`Removed ${dir}`);
-      removed++;
-    }
-  }
-  console.log(`Pruned ${removed} run(s) older than ${days} day(s).`);
+  console.log(`Pruned ${prune(days)} run(s) older than ${days} day(s).`);
   process.exit(0);
 }
 
@@ -49,6 +61,8 @@ if (!runId) {
   }
   console.log(`Using the latest run: ${runId}`);
 }
+
+if (!args.includes('--no-prune')) prune(DEFAULT_PRUNE_DAYS, runId);
 
 const dir = join('ci-reports', runId);
 if (existsSync(join(dir, 'mobilewright-report', 'index.html'))) {
