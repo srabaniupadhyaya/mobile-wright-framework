@@ -67,8 +67,25 @@ Run from the repo root (`apps/demo-app.apk` is the target path).
    ```
    `adb devices` first if it's unclear whether an emulator is running.
 
-6. **Report** old vs. new SHA-256/size and the `adb install` result
-   (`Success` / `Failure ...`) back to the user.
+6. **Offer to update the CI secret.** The nightly workflow downloads its APK
+   from the `APK_URL` repository secret, so until that is updated CI keeps
+   testing the old build. This repo is public, so never print the link and
+   never write it into a file, commit or log. Once the APK has passed the
+   checks in steps 2-3 (a valid zip with the staging package name), ask the
+   user, even if step 5's `adb install` couldn't run because no emulator was
+   up; CI doesn't need your emulator:
+   "Also update the CI secret `APK_URL` with this link?" Ask every time; this
+   changes every future CI run, so never do it without a yes. If they agree:
+   ```
+   printf '%s' "<link>" | gh secret set APK_URL
+   gh secret list        # confirm APK_URL shows a fresh timestamp
+   ```
+   If they decline, or `gh` isn't logged in, tell them to update it by hand
+   under Settings → Secrets and variables → Actions → `APK_URL`.
+
+7. **Report** old vs. new SHA-256/size, the `adb install` result
+   (`Success` / `Failure ...`), and whether the CI secret was updated, left
+   alone, or still needs updating by hand. Do not repeat the link.
 
 ## Notes
 
