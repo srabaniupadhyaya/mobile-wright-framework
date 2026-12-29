@@ -4,6 +4,7 @@ import { CreateGroupPage } from './pages/CreateGroupPage.js';
 import { HomePage } from './pages/HomePage.js';
 import { LoginPage } from './pages/LoginPage.js';
 import { SignupPage } from './pages/SignupPage.js';
+import { UI } from './ui-strings.js';
 
 function randomString(chars: string, length: number): string {
   let result = '';
@@ -99,6 +100,39 @@ export async function warmUpBackend() {
   } catch {
     // Unreachable or too slow; not this fixture's job to fail the run.
   }
+}
+
+/**
+ * Fills and submits the signup form, then waits for Home. If the form shows
+ * "Network error. Check your connection." (the first signup of a cold CI run
+ * can fail like that while the backend is still waking), taps Create Account
+ * again, up to `maxRetries` times. Nothing else is retried: any other outcome,
+ * or the same error past the limit, fails the caller. There are no sleeps; it
+ * polls and returns as soon as Home is up, and gives up at `limitMs` per try.
+ * Returns how many retries it needed, so the caller can note it in the report.
+ */
+export async function signUpToHome(
+  signupPage: SignupPage,
+  homePage: HomePage,
+  user: { name: string; email: string; password: string },
+  maxRetries = 2,
+  limitMs = 90_000,
+): Promise<number> {
+  await signupPage.signUp(user);
+  let retries = 0;
+  let deadline = Date.now() + limitMs;
+  while (Date.now() < deadline) {
+    if (await homePage.isLoggedIn()) return retries;
+    if (await signupPage.hasError(UI.signup.networkError)) {
+      if (retries >= maxRetries) {
+        throw new Error(`Signup still showed "${UI.signup.networkError}" after ${retries} retries`);
+      }
+      retries++;
+      await signupPage.submit();
+      deadline = Date.now() + limitMs;
+    }
+  }
+  throw new Error(`Home did not load within ${limitMs / 1000}s of signing up`);
 }
 
 /** An address to invite as a group member; it needs no account behind it. */

@@ -45,5 +45,8 @@ export const UI = {
     emptyFieldsError: 'Email is required',
     invalidEmailError: 'Please enter a valid email',
     shortPasswordError: 'Password must be at least 8 characters',
+    // Inline text when the request never got an answer (seen on the first
+    // signup of a cold CI run, even though the emulator's network was up).
+    networkError: 'Network error. Check your connection.',
   },
 } as const;

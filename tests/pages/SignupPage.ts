@@ -28,6 +28,11 @@ export class SignupPage {
     await expect(this.screen.getByText(text)).toBeVisible();
   }
 
+  /** Whether the inline error `text` is on screen right now (false after 1s). */
+  async hasError(text: string) {
+    return this.screen.getByText(text).isVisible({ timeout: 1000 });
+  }
+
   /** Native "Validation" alert; it blocks the screen until dismissed. */
   async expectValidationAlert(text: string) {
     await expect(this.screen.getByText('Validation')).toBeVisible();
