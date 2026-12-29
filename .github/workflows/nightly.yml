@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       apk_url:
-        description: 'EAS artifact URL for the APK (defaults to the APK_URL repo variable)'
+        description: 'EAS artifact URL for the APK (defaults to the APK_URL repo secret). Leave empty normally: a typed value is visible in the run.'
         required: false
 
 concurrency:
@@ -18,7 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
-      APK_URL: ${{ inputs.apk_url || vars.APK_URL }}
+      # A secret, not a variable: this repo is public and secrets are masked in logs.
+      APK_URL: ${{ inputs.apk_url || secrets.APK_URL }}
       BACKEND_URL: https://expense-manager-udoo.onrender.com
     steps:
       - uses: actions/checkout@v4
@@ -36,7 +37,7 @@ jobs:
       - name: Download APK
         run: |
           if [ -z "$APK_URL" ]; then
-            echo "::error::No APK URL. Set the APK_URL repo variable or pass apk_url when dispatching."
+            echo "::error::No APK URL. Set the APK_URL repo secret or pass apk_url when dispatching."
             exit 1
           fi
           mkdir -p apps
