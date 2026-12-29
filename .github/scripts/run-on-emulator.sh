@@ -5,14 +5,39 @@ set -u
 PKG=com.navindalmia.expensemanager.staging
 mkdir -p ci-diagnostics
 
+BACKEND_HOST=expense-manager-udoo.onrender.com
+
 adb install -r apps/demo-app.apk
 npx mobilewright install
 npx mobilewright doctor || true
 
+# --- Network gate. Right after a cold boot the emulator's own network can lag
+# the runner's, and the first signup of the run then fails with "Network error.
+# Check your connection." (the only thing that ever failed the first test).
+# Poll until the emulator can open a connection to the backend; this returns on
+# the first success, so a ready emulator costs nothing. Never fails the job: it
+# logs what it found and the tests decide.
+adb shell 'command -v nc ping' > ci-diagnostics/net-tools.txt 2>&1
+net_ready=no
+for i in $(seq 1 24); do
+  if adb shell "echo | nc -w 5 $BACKEND_HOST 443" >/dev/null 2>&1 \
+     || adb shell "ping -c 1 -W 3 $BACKEND_HOST" >/dev/null 2>&1; then
+    net_ready=yes
+    break
+  fi
+  sleep 5   # poll interval, not a settle delay: at most 24 tries
+done
+echo "emulator network to backend ready: $net_ready (after $i tries)" | tee ci-diagnostics/net-ready.txt
+
 # --- Smoke gate: prove the app actually renders before burning 40 min on 42 tests.
 adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
-sleep 45
+# Wait for the staging banner to be on screen (up to ~60s) instead of a fixed sleep.
+for i in $(seq 1 20); do
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml 2>/dev/null | grep -q "STAGING" && break
+  sleep 3
+done
 adb exec-out screencap -p > ci-diagnostics/after-launch.png
 adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" > ci-diagnostics/focus.txt
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1

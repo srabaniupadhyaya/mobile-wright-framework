@@ -67,12 +67,15 @@ test('an expense title suggestion fills in the form', async ({
 }, testInfo) => {
   testInfo.setTimeout(180_000);
 
-  // Suggestions come from all of the account's groups, and the account is shared,
-  // so use a title no other test creates. It keeps the word "Coffee", which the
-  // app files under Food (any other title defaults to Other).
+  // Suggestions come from all of the account's groups, and the account is shared.
+  // This expense stays on the account, so it must not start with a word that
+  // other tests type: with "Coffee xxxx" here, a later test typing "Coffee" was
+  // offered it, and its amount "12" ended up appended to the title. Use a unique
+  // title with a word of its own. "Dinner" is also filed under Food (any word
+  // the app doesn't know defaults to Other), so the category check still holds.
   const suffix = randomGroupName().slice(-4);
-  const title = `Coffee ${suffix}`;
-  const typed = `Coffee ${suffix[0]}`;
+  const title = `Dinner ${suffix}`;
+  const typed = `Dinner ${suffix[0]}`;
 
   await signedInHome.openGroup(groupWithMember.name);
   await groupPage.openAddExpense();
