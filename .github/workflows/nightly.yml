@@ -8,6 +8,9 @@ on:
       apk_url:
         description: 'EAS artifact URL for the APK (defaults to the APK_URL repo secret). Leave empty normally: a typed value is visible in the run.'
         required: false
+      tests:
+        description: 'Optional test filter, e.g. tests/about.test.ts (space-separated for several). Empty runs the whole suite. Handy for a ~8 minute check of one spec.'
+        required: false
 
 concurrency:
   group: nightly-device-tests
@@ -21,6 +24,8 @@ jobs:
       # A secret, not a variable: this repo is public and secrets are masked in logs.
       APK_URL: ${{ inputs.apk_url || secrets.APK_URL }}
       BACKEND_URL: https://expense-manager-udoo.onrender.com
+      # Passed through the environment, never interpolated into a script.
+      TESTS: ${{ inputs.tests }}
     steps:
       - uses: actions/checkout@v4
 

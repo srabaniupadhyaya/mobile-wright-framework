@@ -48,7 +48,15 @@ cat ci-diagnostics/focus.txt
 adb shell am force-stop "$PKG"
 
 # --- Real run, capped so a hang costs minutes, not the whole job.
-timeout 55m npx mobilewright test --reporter list,html
+# TESTS (the workflow's optional "tests" input) narrows the run to some files;
+# empty means everything. Anything starting with "-" is refused so the input
+# can only name tests, never pass flags.
+read -ra filters <<< "${TESTS:-}"
+for f in ${filters[@]+"${filters[@]}"}; do
+  case "$f" in -*) echo "Refusing test filter starting with '-': $f"; exit 2 ;; esac
+done
+echo "test filter: ${TESTS:-<all tests>}"
+timeout 55m npx mobilewright test ${filters[@]+"${filters[@]}"} --reporter list,html
 status=$?
 adb logcat -d > ci-diagnostics/logcat-after-tests.txt
 exit $status
