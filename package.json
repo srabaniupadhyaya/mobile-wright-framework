@@ -7,7 +7,8 @@
     "test": "mobilewright test",
     "test:report": "mobilewright test --reporter html",
     "report": "mobilewright show-report",
-    "inspect": "mobilewright inspect"
+    "inspect": "mobilewright inspect",
+    "ci-report": "node scripts/ci-report.mjs"
   },
   "keywords": [],
   "author": "",

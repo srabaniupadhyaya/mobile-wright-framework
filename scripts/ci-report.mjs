@@ -1,0 +1,68 @@
+// Download a CI run's HTML report and serve it locally.
+//
+//   npm run ci-report                  # latest run of the nightly workflow
+//   npm run ci-report -- 52365765275   # a specific run id
+//   npm run ci-report -- 52365765275 --download-only
+//
+// Each run is kept in ci-reports/<run-id>/ (gitignored), so past runs can be
+// reopened without downloading again. Needs the GitHub CLI (`gh`), logged in.
+import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+const args = process.argv.slice(2);
+
+// npm run ci-report -- --prune 30   deletes downloaded runs older than 30 days.
+const pruneAt = args.indexOf('--prune');
+if (pruneAt !== -1) {
+  const days = Number(args[pruneAt + 1]);
+  if (!Number.isFinite(days) || days < 0) {
+    console.error('Usage: npm run ci-report -- --prune <days>');
+    process.exit(1);
+  }
+  const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+  let removed = 0;
+  for (const name of existsSync('ci-reports') ? readdirSync('ci-reports') : []) {
+    const dir = join('ci-reports', name);
+    if (statSync(dir).mtimeMs < cutoff) {
+      rmSync(dir, { recursive: true, force: true });
+      console.log(`Removed ${dir}`);
+      removed++;
+    }
+  }
+  console.log(`Pruned ${removed} run(s) older than ${days} day(s).`);
+  process.exit(0);
+}
+
+const downloadOnly = args.includes('--download-only');
+let runId = args.find((a) => /^\d+$/.test(a));
+
+const run = (cmd, opts = {}) => spawnSync(cmd, { shell: true, encoding: 'utf8', ...opts });
+
+if (!runId) {
+  const latest = run('gh run list --workflow nightly.yml --limit 1 --json databaseId --jq ".[0].databaseId"');
+  runId = latest.stdout.trim();
+  if (!runId) {
+    console.error('Could not find a run. Is `gh` installed and logged in?\n' + latest.stderr);
+    process.exit(1);
+  }
+  console.log(`Using the latest run: ${runId}`);
+}
+
+const dir = join('ci-reports', runId);
+if (existsSync(join(dir, 'mobilewright-report', 'index.html'))) {
+  console.log(`Already downloaded: ${dir}`);
+} else {
+  console.log(`Downloading the report for run ${runId}...`);
+  const dl = run(`gh run download ${runId} -n mobilewright-report -D "${dir}"`, { stdio: 'inherit' });
+  if (dl.status !== 0) process.exit(dl.status ?? 1);
+}
+
+if (downloadOnly) {
+  console.log(`Report is in ${join(dir, 'mobilewright-report')}`);
+  process.exit(0);
+}
+
+// Serves until you press Ctrl+C.
+const serve = run(`npx mobilewright show-report "${join(dir, 'mobilewright-report')}"`, { stdio: 'inherit' });
+process.exit(serve.status ?? 0);

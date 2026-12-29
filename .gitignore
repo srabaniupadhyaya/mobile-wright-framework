@@ -4,3 +4,4 @@ test-results/
 *.log
 apps/*.apk
 .claude/worktrees/
+ci-reports/
