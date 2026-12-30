@@ -69,8 +69,21 @@ if (existsSync(join(dir, 'mobilewright-report', 'index.html'))) {
   console.log(`Already downloaded: ${dir}`);
 } else {
   console.log(`Downloading the report for run ${runId}...`);
+  // `gh run download` refuses to overwrite files, so leftovers from an earlier
+  // half-finished download make every retry fail with "The file exists". This
+  // folder is only this script's own cache for the run, so start it clean.
+  rmSync(dir, { recursive: true, force: true });
   const dl = run(`gh run download ${runId} -n mobilewright-report -D "${dir}"`, { stdio: 'inherit' });
   if (dl.status !== 0) process.exit(dl.status ?? 1);
+  if (!existsSync(join(dir, 'mobilewright-report', 'index.html'))) {
+    console.error(
+      `Run ${runId} has no merged HTML report in its mobilewright-report artifact ` +
+        `(only diagnostics). Each shard uploaded its own report: ` +
+        `gh run download ${runId} -n shard-1 -D <folder>, then ` +
+        `npx mobilewright show-report <folder>/mobilewright-report`,
+    );
+    process.exit(1);
+  }
 }
 
 if (downloadOnly) {
