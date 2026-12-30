@@ -28,6 +28,31 @@ export class AboutPage {
     await expect(this.screen.getByTestId('update-check-button')).toBeVisible();
   }
 
+  /**
+   * The release notes come from GitHub, which limits requests per IP address,
+   * and CI runners share addresses with many other users. When the section shows
+   * "GitHub is limiting requests right now" instead of the notes, taps Retry (up
+   * to 2 times) and returns true only if it is still limited. Returns false as
+   * soon as the notes are there, and also when neither shows (a real failure, left
+   * to `expectWhatsNew` to report). It polls, so a healthy run returns at once.
+   */
+  async releaseNotesRateLimited(): Promise<boolean> {
+    const notes = this.screen.getByTestId('whats-new-release-0');
+    const limited = this.screen.getByText(/GitHub is limiting requests/);
+    for (let retry = 0; retry <= 2; retry++) {
+      const deadline = Date.now() + 30_000;
+      let isLimited = false;
+      while (Date.now() < deadline) {
+        if (await notes.isVisible({ timeout: 1000 })) return false;
+        isLimited = await limited.isVisible({ timeout: 1000 });
+        if (isLimited) break;
+      }
+      if (!isLimited) return false;
+      if (retry < 2) await this.screen.getByText('Retry').tap();
+    }
+    return true;
+  }
+
   async expectWhatsNew() {
     await expect(this.screen.getByTestId('whats-new-section')).toBeVisible();
     await expect(this.screen.getByTestId('whats-new-release-0')).toBeVisible();
