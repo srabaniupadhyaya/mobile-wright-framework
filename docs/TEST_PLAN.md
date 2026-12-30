@@ -413,9 +413,76 @@ repeating the investigation:
     `returnToHomeOrLogin`) instead of a new one per test. Auth tests and tests that
     need a brand-new account (empty Home) leave it off. Because the account is
     shared, anything that reads across a user's data (title suggestions come from
-    all of the user's groups) must use titles no other test uses. The real fix
-    is for the staging service to set `RATE_LIMIT_DISABLED=true` (the app team's
-    documented switch for CI/e2e) or raise `RATE_LIMIT_SIGNUP_MAX`.
+    all of the user's groups) must use titles no other test uses.
+    **Update, Dec 2026:** the staging service has switched the rate limit off
+    (`RATE_LIMIT_DISABLED=true`, the app team's switch for CI/e2e), so tests may
+    sign up freely. `reuseAccount` stays because a signup costs ~50s, not
+    because of the limit. If Home suddenly never loads after a signup, check for
+    "Too many requests" first.
+
+17. **Signup is slow, and the first one after a cold boot can fail.** Signup
+    takes ~50s on the free-tier backend (it was ~28s earlier in December, and
+    is longer on a cold CI run). Wait for Home with `HomePage.expectLoadedAfterSignup()` (90s limit), not
+    a bare `expectLoaded()`. On a cold-booted CI emulator the very first signup
+    sometimes shows the inline "Network error. Check your connection." even
+    though the emulator can reach the backend (the CI log said so). A test
+    that signs up and expects Home uses `signUpToHome` (tests/helpers.ts): it
+    polls, taps Create Account again on that exact message (max 2 retries) and
+    adds a `signup-network-retry` annotation to the report, so a flake stays
+    visible. Error-path tests that expect an error keep the plain `signUp`.
+
+18. **Raise limits, never add sleeps.** A bigger `timeout` on `toBeVisible` or
+    `tap` returns as soon as the element is there, so it costs nothing on a
+    passing run; a fixed sleep always costs its full length. The only fixed
+    delays are the driver-reconnect ones in `HomePage.logOut()` and
+    `SignupPage.submit()`. Check a fix helps before adding a wait: several CI
+    failures looked like "too slow" and were not (a wrong title, a system dialog,
+    a rate limit).
+
+19. **A system dialog can hide the whole app from the driver.** On a freshly
+    booted CI emulator, "Pixel Launcher isn't responding" (an Android ANR dialog)
+    took focus. The driver then saw only the dialog, so every wait for an app
+    screen failed, though the app was fine underneath (the failure screenshot
+    shows both). `ensureLoggedOut` and `returnToHomeOrLogin` call
+    `dismissNotRespondingDialog` (taps **Wait**) on their slow path, so a
+    healthy run pays nothing. Pressing Back is wrong here: from Login or Home it
+    leaves the app.
+
+20. **About "What's new" depends on GitHub and can be rate limited.** The release
+    notes are fetched from GitHub, which limits requests per IP address, and CI
+    runners share addresses. The section then reads "GitHub is limiting requests
+    right now…" with a Retry button. `AboutPage.releaseNotesRateLimited()` taps
+    Retry up to twice and the test skips (with the reason in the report) if it is
+    still limited. Not caused by sharding or by a flaw in the test. A real fix
+    belongs in the app (send a token, or cache the list).
+
+21. **Data that stays on the shared account can leak into other tests.** The
+    suggestion test in `expenses.test.ts` saved "Coffee xxxx" on the account;
+    a later test that typed "Coffee" was then offered it, and the "12" it typed
+    for the amount ended up appended to the title ("Coffee tzjc12"), so the card
+    it looked for never existed. Anything that stays on the account must start
+    with a random word no other test types (the test now uses `<random> dinner`;
+    the app files a title under Food when it contains the whole word "dinner").
+
+22. **The Amount field drops input that starts with "-"** (app code: "Reject
+    negative amounts", on both create and edit). A negative amount can't be
+    entered, and there is no inline error. The test is "a minus sign cannot be
+    typed into the amount" (`expectAmountHasNoMinus`).
+
+23. **Reading a CI failure.** The reported duration of a test excludes fixture
+    setup, so a test shown as "17s" can have spent 2.5 minutes before it (signup,
+    waits). Look at the `final-screen` screenshot first: it showed the cause in
+    every CI failure so far (spinner, "Network error", a dialog, a rate-limit
+    message, a wrong title). GitHub serves a run's logs only after it ends, so
+    don't try to read an in-progress run. Per run: `npm run ci-report` opens the
+    merged report; each shard also keeps its own `shard-N` artifact.
+
+24. **A native build is not an OTA update.** After a new APK the banner reads
+    "embedded build" (no hash) until the app downloads an update, so
+    `about` test 2 ("Update" matches the Home banner) skips: expected, not a
+    failure. `/update-apk <link>` installs the APK and offers to update the CI
+    `APK_URL` secret; the next CI run tests that build. For a native build,
+    expect failures only in screens the build changed.
 
 ---
 
