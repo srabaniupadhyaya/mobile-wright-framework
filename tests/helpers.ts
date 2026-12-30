@@ -47,19 +47,40 @@ export async function ensureLoggedOut(screen: Screen) {
     // an error); go back to Login rather than failing the next test's setup.
     await signup.goToLogin();
   } else if (!(await login.isLoaded())) {
-    // Some other screen was left open (a group, Edit Group, About, an expense
-    // form...). Back out until Home or Login shows. Never pressed from Home
-    // or Login themselves: Back there leaves the app.
-    for (let i = 0; i < 4; i++) {
-      await screen.pressButton('BACK');
-      if (await home.isLoggedIn()) {
-        await home.tapLogout();
-        break;
+    // A system "isn't responding" dialog hides the app from the driver, so
+    // Home and Login both look absent. Clear it and look again before pressing
+    // Back, which from Login or Home would leave the app.
+    const cleared = await dismissNotRespondingDialog(screen);
+    if (cleared && (await home.isLoggedIn())) {
+      await home.tapLogout();
+    } else if (!(cleared && (await login.isLoaded()))) {
+      // Some other screen was left open (a group, Edit Group, About, an expense
+      // form...). Back out until Home or Login shows. Never pressed from Home
+      // or Login themselves: Back there leaves the app.
+      for (let i = 0; i < 4; i++) {
+        await screen.pressButton('BACK');
+        if (await home.isLoggedIn()) {
+          await home.tapLogout();
+          break;
+        }
+        if (await login.isLoaded()) break;
       }
-      if (await login.isLoaded()) break;
     }
   }
   await login.expectLoaded();
+}
+
+/**
+ * Taps Wait on an Android "<app> isn't responding" dialog if one is showing and
+ * returns whether it was. Seen on the CI emulator right after boot ("Pixel
+ * Launcher isn't responding"): the dialog takes focus, so the driver sees only
+ * the dialog and every wait for an app screen fails. Only called on the slow
+ * path of ensureLoggedOut, so a healthy run never pays for the check.
+ */
+export async function dismissNotRespondingDialog(screen: Screen): Promise<boolean> {
+  if (!(await screen.getByText(/isn't responding/).isVisible({ timeout: 1000 }))) return false;
+  await screen.getByText('Wait').tap();
+  return true;
 }
 
 /**
@@ -80,6 +101,8 @@ export async function returnToHomeOrLogin(screen: Screen) {
     await signup.goToLogin();
     return;
   }
+  // A system "isn't responding" dialog hides the app; clear it before Back.
+  if ((await dismissNotRespondingDialog(screen)) && (await home.isLoggedIn())) return;
   for (let i = 0; i < 4 && !(await login.isLoaded()); i++) {
     await screen.pressButton('BACK');
     if (await home.isLoggedIn()) return;
