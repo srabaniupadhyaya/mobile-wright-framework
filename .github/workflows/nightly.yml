@@ -129,6 +129,16 @@ jobs:
           done
           ls all-blobs
           npx mobilewright merge-reports all-blobs --reporter html
+          # Say where the HTML landed. The first sharded run uploaded no report
+          # even though the merge said "finished", so do not rely on
+          # mobilewright's own rename of playwright-report to mobilewright-report.
+          echo "index.html files after the merge:"
+          find . -maxdepth 2 -name index.html -not -path './node_modules/*' -not -path './shards/*'
+          if [ ! -f mobilewright-report/index.html ] && [ -f playwright-report/index.html ]; then
+            rm -rf mobilewright-report
+            mv playwright-report mobilewright-report
+          fi
+          test -f mobilewright-report/index.html || { echo "::error::merged report is missing"; exit 1; }
 
       - name: Upload merged report
         if: always()
@@ -138,5 +148,6 @@ jobs:
           path: |
             mobilewright-report/
             ci-diagnostics/
-          if-no-files-found: warn
+          # Fail loudly: a green run with no report is what we are guarding against.
+          if-no-files-found: error
           retention-days: 14
