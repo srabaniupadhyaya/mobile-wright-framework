@@ -5,6 +5,13 @@ set -u
 PKG=com.navindalmia.expensemanager.staging
 mkdir -p ci-diagnostics
 
+# SHARD / SHARD_TOTAL come from the workflow matrix. A run narrowed to some files
+# (TESTS) is not sharded: shard 1 runs them, the other shards have nothing to do.
+if [ -n "${TESTS:-}" ] && [ "${SHARD:-1}" != "1" ]; then
+  echo "tests filter set: shard ${SHARD} has nothing to run"
+  exit 0
+fi
+
 BACKEND_HOST=expense-manager-udoo.onrender.com
 
 adb install -r apps/demo-app.apk
@@ -56,7 +63,14 @@ for f in ${filters[@]+"${filters[@]}"}; do
   case "$f" in -*) echo "Refusing test filter starting with '-': $f"; exit 2 ;; esac
 done
 echo "test filter: ${TESTS:-<all tests>}"
-timeout 55m npx mobilewright test ${filters[@]+"${filters[@]}"} --reporter list,html
+# The blob reporter is what the workflow's `report` job merges; html stays as a
+# per-shard fallback.
+shard_args=()
+if [ -z "${TESTS:-}" ] && [ -n "${SHARD:-}" ] && [ -n "${SHARD_TOTAL:-}" ]; then
+  shard_args=(--shard "${SHARD}/${SHARD_TOTAL}")
+fi
+echo "shard: ${shard_args[*]:-<none>}"
+timeout 55m npx mobilewright test ${filters[@]+"${filters[@]}"} ${shard_args[@]+"${shard_args[@]}"} --reporter list,html,blob
 status=$?
 adb logcat -d > ci-diagnostics/logcat-after-tests.txt
 exit $status

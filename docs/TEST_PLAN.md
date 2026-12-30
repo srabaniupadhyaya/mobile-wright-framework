@@ -419,7 +419,33 @@ repeating the investigation:
 
 ---
 
-## 5. Suggested next steps, concretely
+## 5. CI sharding (3 shards, one emulator each)
+
+`mobilewright test --shard N/3` deals out **whole spec files in file order**; it
+does not balance by time. Checked with `--list --shard N/3` on 30 Dec 2026
+(42 tests). Times are wall time per spec from the full run of that day,
+including fixture setup.
+
+| Shard | Specs (tests) | Tests | About |
+|---|---|---|---|
+| 1/3 | about (2), add-member (2), create-group (7), expense-list (5) | 16 | 12 min |
+| 2/3 | expenses (14) | 14 | 15 min |
+| 3/3 | login (1), login-errors (4), logout (1), signup (1), signup-errors (5) | 12 | 8 min |
+
+Per spec: expenses 14.5 min, expense-list 5.8, signup-errors 3.2, create-group
+3.1, login-errors 2.1, about 1.4, add-member 1.3, login 1.0, logout 0.7,
+signup 0.6.
+
+- `expenses.test.ts` alone sets the floor (~15 min), so a 4th shard does not help:
+  with 4 the split pairs `expense-list` with `expenses` (~20 min). To go past 3,
+  split `expenses.test.ts` into two spec files first.
+- Re-run `npx mobilewright test --list --shard N/3` after adding or renaming a
+  spec: the assignment shifts with file order.
+- Each shard signs up its own shared account (a few extra signups per run).
+
+---
+
+## 6. Suggested next steps, concretely
 
 Done (on the 21 Nov build): P0 auth, P1 group creation, P1 members, expenses
 (add, totals, suggestions, cancel, edit, delete, invalid input) and About,

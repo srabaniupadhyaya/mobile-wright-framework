@@ -183,10 +183,18 @@ problems. Before reporting one:
   logs. Leave the manual `apk_url` input empty; a typed value is visible. A
   new build means updating the secret (Settings → Secrets and variables →
   Actions).
-- **Limits:** the test step is capped at 55 minutes and the job at 75. A full
-  run takes about 41 minutes (about 55s per test).
-- **Report:** the `mobilewright-report` artifact (HTML report plus
-  `ci-diagnostics/`) is uploaded even when tests fail and is kept 14 days. Open
+- **Shards:** the suite runs as 3 parallel jobs, one emulator each (`--shard
+  N/3`; the count is the length of `matrix.shard` in the workflow). Specs are
+  dealt out whole, in file order, so adding or renaming a spec can move others
+  between shards; the current split is in `docs/TEST_PLAN.md` (section 5).
+  A manual run with the `tests` input is not sharded (shard 1 runs it).
+- **Limits:** the test step is capped at 55 minutes and the job at 75 (per
+  shard). A sequential full run took about 36 minutes; with 3 shards the slowest
+  shard (`expenses`) takes about 15 minutes of tests.
+- **Report:** a `report` job merges the shards' blob reports into the
+  `mobilewright-report` artifact (HTML report plus `ci-diagnostics/<shard>/`),
+  uploaded even when tests fail and kept 14 days. Each shard also uploads its own
+  `shard-N` artifact (its own HTML report, blobs, diagnostics) as a fallback. Open
   it with `npm run ci-report`: it downloads and serves it locally, keeps each
   run in `ci-reports/<run-id>/` (gitignored), and deletes saved runs older than
   30 days on every run (`--no-prune` to skip).

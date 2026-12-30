@@ -18,6 +18,14 @@ concurrency:
 
 jobs:
   test:
+    # One job (and one emulator) per shard. The number of shards is the length of
+    # this list: add or remove an entry to change it. Specs are dealt out whole,
+    # in file order (see docs/TEST_PLAN.md), so 3 gives expenses its own shard.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    name: tests (shard ${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
@@ -26,6 +34,8 @@ jobs:
       BACKEND_URL: https://expense-manager-udoo.onrender.com
       # Passed through the environment, never interpolated into a script.
       TESTS: ${{ inputs.tests }}
+      SHARD: ${{ matrix.shard }}
+      SHARD_TOTAL: ${{ strategy.job-total }}
     steps:
       - uses: actions/checkout@v4
 
@@ -70,7 +80,57 @@ jobs:
           disable-animations: true
           script: bash .github/scripts/run-on-emulator.sh
 
-      - name: Upload report
+      # This shard's own files. The `report` job below merges the blobs into the
+      # one mobilewright-report that `npm run ci-report` opens; these stay as a
+      # per-shard fallback (each has its own HTML report) and for diagnostics.
+      - name: Upload shard files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard }}
+          path: |
+            mobilewright-report/
+            blob-report/
+            ci-diagnostics/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+  # Merges the shards' blob reports into a single HTML report, uploaded under the
+  # same name as before so `npm run ci-report` needs no change. Runs even when
+  # shards fail (that is when the report matters most).
+  report:
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          path: shards
+
+      - name: Merge reports
+        run: |
+          mkdir -p all-blobs ci-diagnostics
+          for d in shards/shard-*; do
+            n="${d##*/}"
+            cp "$d"/blob-report/*.zip all-blobs/ 2>/dev/null || echo "no blob report from $n"
+            [ -d "$d/ci-diagnostics" ] && cp -r "$d/ci-diagnostics" "ci-diagnostics/$n"
+          done
+          ls all-blobs
+          npx mobilewright merge-reports all-blobs --reporter html
+
+      - name: Upload merged report
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -78,6 +138,5 @@ jobs:
           path: |
             mobilewright-report/
             ci-diagnostics/
-            test-results/
           if-no-files-found: warn
           retention-days: 14
