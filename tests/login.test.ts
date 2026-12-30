@@ -1,6 +1,7 @@
 // Login flow test for the Expense Manager app.
 // for documentation see: https://mobilewright.dev/docs/
 import { test } from './fixtures.js';
+import { signUpToHome } from './helpers.js';
 
 test('user can log in with an existing account', async ({
   loginPage,
@@ -16,7 +17,7 @@ test('user can log in with an existing account', async ({
   // Sign up a fresh account to reach the home screen.
   await loginPage.goToSignup();
   await signupPage.expectLoaded();
-  await signupPage.signUp(user);
+  await signUpToHome(signupPage, homePage, user, testInfo);
   await homePage.expectLoadedAfterSignup();
 
   // Log out, then wait for the Login screen.

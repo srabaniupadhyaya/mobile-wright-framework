@@ -132,12 +132,15 @@ export async function warmUpBackend() {
  * again, up to `maxRetries` times. Nothing else is retried: any other outcome,
  * or the same error past the limit, fails the caller. There are no sleeps; it
  * polls and returns as soon as Home is up, and gives up at `limitMs` per try.
- * Returns how many retries it needed, so the caller can note it in the report.
+ * Pass the test's `testInfo` and a retry is noted on the test as a
+ * `signup-network-retry` annotation, so the report shows the flake instead of
+ * hiding it. Returns how many retries it needed.
  */
 export async function signUpToHome(
   signupPage: SignupPage,
   homePage: HomePage,
   user: { name: string; email: string; password: string },
+  testInfo?: { annotations: { type: string; description?: string }[] },
   maxRetries = 2,
   limitMs = 90_000,
 ): Promise<number> {
@@ -145,7 +148,15 @@ export async function signUpToHome(
   let retries = 0;
   let deadline = Date.now() + limitMs;
   while (Date.now() < deadline) {
-    if (await homePage.isLoggedIn()) return retries;
+    if (await homePage.isLoggedIn()) {
+      if (retries > 0) {
+        testInfo?.annotations.push({
+          type: 'signup-network-retry',
+          description: `signup needed ${retries} retr${retries === 1 ? 'y' : 'ies'} after "Network error"`,
+        });
+      }
+      return retries;
+    }
     if (await signupPage.hasError(UI.signup.networkError)) {
       if (retries >= maxRetries) {
         throw new Error(`Signup still showed "${UI.signup.networkError}" after ${retries} retries`);

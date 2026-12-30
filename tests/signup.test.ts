@@ -1,6 +1,7 @@
 // Signup flow test for the Expense Manager app.
 // for documentation see: https://mobilewright.dev/docs/
 import { test } from './fixtures.js';
+import { signUpToHome } from './helpers.js';
 
 test('user can sign up with a new random account', async ({
   loginPage,
@@ -16,7 +17,7 @@ test('user can sign up with a new random account', async ({
   await signupPage.expectLoaded();
 
   // Fill out the signup form with random credentials and submit.
-  await signupPage.signUp(user);
+  await signUpToHome(signupPage, homePage, user, testInfo);
 
   // Signup succeeds and navigates to the home screen.
   await homePage.expectLoadedAfterSignup();

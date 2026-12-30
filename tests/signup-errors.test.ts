@@ -1,6 +1,6 @@
 // Signup error-path tests for the Expense Manager app.
 import { test } from './fixtures.js';
-import { randomTestUser } from './helpers.js';
+import { randomTestUser, signUpToHome } from './helpers.js';
 import type { SignupFields } from './pages/SignupPage.js';
 import { UI } from './ui-strings.js';
 
@@ -14,7 +14,7 @@ test('signup with an already-registered email shows an error', async ({
   testInfo.setTimeout(240_000);
 
   await loginPage.goToSignup();
-  await signupPage.signUp(user);
+  await signUpToHome(signupPage, homePage, user, testInfo);
   await homePage.expectLoadedAfterSignup();
   await homePage.logOut();
   await loginPage.expectLoaded();

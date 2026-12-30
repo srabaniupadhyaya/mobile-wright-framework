@@ -1,5 +1,6 @@
 // Login error-path tests for the Expense Manager app.
 import { test } from './fixtures.js';
+import { signUpToHome } from './helpers.js';
 import { UI } from './ui-strings.js';
 
 test('login with a wrong password shows an error and stays on Login', async ({
@@ -13,7 +14,7 @@ test('login with a wrong password shows an error and stays on Login', async ({
   testInfo.setTimeout(150_000);
 
   await loginPage.goToSignup();
-  await signupPage.signUp(user);
+  await signUpToHome(signupPage, homePage, user, testInfo);
   await homePage.expectLoadedAfterSignup();
   await homePage.logOut();
   await loginPage.expectLoaded();

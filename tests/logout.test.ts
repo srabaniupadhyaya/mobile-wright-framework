@@ -1,6 +1,7 @@
 // Logout flow test for the Expense Manager app.
 // for documentation see: https://mobilewright.dev/docs/
 import { test } from './fixtures.js';
+import { signUpToHome } from './helpers.js';
 
 test('user can log out after signing up', async ({
   loginPage,
@@ -17,7 +18,7 @@ test('user can log out after signing up', async ({
   // Sign up a fresh account to reach the home screen.
   await loginPage.goToSignup();
   await signupPage.expectLoaded();
-  await signupPage.signUp(user);
+  await signUpToHome(signupPage, homePage, user, testInfo);
   await homePage.expectLoadedAfterSignup();
 
   // Log out.

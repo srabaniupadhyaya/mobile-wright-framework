@@ -111,19 +111,9 @@ export const test = base.extend<AppFixtures & TestOptions, WorkerFixtures>({
       use,
       testInfo,
     ) => {
-      // A signup that hit "Network error" and went through on a second tap is
-      // noted on the test, so the report shows the flake instead of hiding it.
-      const noteRetries = (retries: number) => {
-        if (retries > 0) {
-          testInfo.annotations.push({
-            type: 'signup-network-retry',
-            description: `signup needed ${retries} retr${retries === 1 ? 'y' : 'ies'} after "Network error"`,
-          });
-        }
-      };
       if (!reuseAccount) {
         await loginPage.goToSignup();
-        noteRetries(await signUpToHome(signupPage, homePage, user));
+        await signUpToHome(signupPage, homePage, user, testInfo);
         await homePage.expectLoadedAfterSignup();
       } else if (!sharedAccount.registered) {
         // First test to need the shared account in this worker: start from a clean
@@ -133,7 +123,7 @@ export const test = base.extend<AppFixtures & TestOptions, WorkerFixtures>({
         await ensureLoggedOut(screen);
         sharedAccount.user = randomTestUser();
         await loginPage.goToSignup();
-        noteRetries(await signUpToHome(signupPage, homePage, sharedAccount.user));
+        await signUpToHome(signupPage, homePage, sharedAccount.user, testInfo);
         await homePage.expectLoadedAfterSignup();
         sharedAccount.registered = true;
       } else if (!(await homePage.isLoggedIn())) {
