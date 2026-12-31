@@ -3,6 +3,7 @@
 // test receives ready-made page objects and fresh test data.
 import { test as base } from '@mobilewright/test';
 import {
+  dismissNotRespondingDialog,
   ensureLoggedOut,
   randomGroupName,
   randomMemberEmail,
@@ -166,7 +167,13 @@ export const test = base.extend<AppFixtures & TestOptions, WorkerFixtures>({
   // making sure it is on the Login screen. Auto: no test has to ask for it.
   // With `reuseAccount` the session is kept instead (see returnToHomeOrLogin).
   startLoggedOut: [
-    async ({ screen, reuseAccount }, use) => {
+    async ({ screen, reuseAccount }, use, testInfo) => {
+      // A system "isn't responding" dialog (CI emulator after boot) hides the
+      // whole app from the driver, and once up it stays for every later test
+      // (16 failures in one shard on 31 Dec). Clear it first, and note it.
+      if (await dismissNotRespondingDialog(screen)) {
+        testInfo.annotations.push({ type: 'not-responding-dialog', description: 'dismissed with Wait before the test' });
+      }
       if (reuseAccount) await returnToHomeOrLogin(screen);
       else await ensureLoggedOut(screen);
       await use();
