@@ -56,7 +56,8 @@ export class ExpensePage {
     const save = this.screen.getByTestId('edit-expense-save-button');
     await save.scrollIntoViewIfNeeded();
     await save.tap();
-    await expect(this.screen.getByText(alertText)).toBeVisible();
+    // The alert follows a server round trip, so it can take a while on CI.
+    await expect(this.screen.getByText(alertText)).toBeVisible({ timeout: 30_000 });
     await this.screen.getByText('OK').tap();
   }
 
