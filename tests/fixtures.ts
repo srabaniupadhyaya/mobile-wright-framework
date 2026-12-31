@@ -12,6 +12,7 @@ import {
   warmUpBackend,
 } from './helpers.js';
 import { AboutPage } from './pages/AboutPage.js';
+import { ManagePage } from './pages/ManagePage.js';
 import { AddMembersPage } from './pages/AddMembersPage.js';
 import { CreateGroupPage } from './pages/CreateGroupPage.js';
 import { EditGroupPage } from './pages/EditGroupPage.js';
@@ -32,6 +33,7 @@ type AppFixtures = {
   groupPage: GroupPage;
   expensePage: ExpensePage;
   aboutPage: AboutPage;
+  managePage: ManagePage;
   signedInHome: HomePage;
   groupWithMember: { name: string; memberEmail: string };
   user: ReturnType<typeof randomTestUser>;
@@ -100,6 +102,9 @@ export const test = base.extend<AppFixtures & TestOptions, WorkerFixtures>({
   },
   aboutPage: async ({ screen }, use) => {
     await use(new AboutPage(screen));
+  },
+  managePage: async ({ screen }, use) => {
+    await use(new ManagePage(screen));
   },
   // Signs up the fresh `user` through the UI and returns the Home page, so
   // tests that aren't about auth start signed in without repeating the steps.

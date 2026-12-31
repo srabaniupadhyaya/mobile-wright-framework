@@ -110,7 +110,8 @@ Confirmed by walking the app manually and via the existing tests
 | **Group (expense list)** (Home → tap a card) | `getByTestId`: `expense-list-screen`, `header-title`, `add-expense-button` ("+ Add"), `expenses-flat-list`, `empty-state`, `empty-state-add-button`; `summary-card` (label "Total: GBP 12.00, Your share: GBP 6.00, Balance: owed GBP 6.00"), `expense-item-<id>` (label "Coffee, GBP 12.00, your share: GBP 6.00"), `expense-title-<id>`, `expense-amount-<id>`, `expense-category-<id>` | Summary card says "Tap to see settlement breakdown →" (not yet explored). Each expense card shows "THIS EXPENSE" and "TOTAL TILL NOW" spend and status. |
 | **Create Expense** (group → "+ Add") | `getByTestId`: `edit-expense-paid-by-picker-button`, `edit-expense-title-input`, `edit-expense-currency-input`, `edit-expense-amount-input`, `edit-expense-split-type-picker-button` (Equal), `edit-expense-category-picker-button`, `edit-expense-date-picker-button`, `edit-expense-label-picker-button`, `edit-expense-theme-picker-button`, `split-member-toggle-<userId>`, `accordion-section-header-toggle` (Additional Notes), `edit-expense-save-button`, `edit-expense-cancel-button` | Save raises a native "Success / Expense created" alert. Typing in Title shows `edit-expense-title-suggestions` with `edit-expense-title-suggestion-<id>` ("Coffee — GBP 12"); picking one fills title, amount and category (label and theme only if the past expense had them). Category defaulted to "Food" for "Coffee". Save/Cancel sit below the fold and the keyboard covers them: close the keyboard and scroll first. Validation errors not yet explored. |
 | **About** (⋮ → About) | `getByTestId`: `about-screen`, `about-app-name` ("Expense Manager (Staging)"), `about-version`, `about-environment` ("Environment: Staging"), `about-build`, `about-update` ("<hash> (<date>)", matches the Home banner), `update-check-button`, `device-diagnostics`, `whats-new-section`, `whats-new-release-0` (+ `-date`) | "What's new" mirrors the latest staging release notes on GitHub. "Check for update" is not tapped by any test (would reload the app). |
-| **Themes** / **Labels** (⋮ menu: `home-menu-themes`, `home-menu-labels`) | Themes: `manage-themes-list`, `manage-themes-row-<id>` ("Dark mode — 0 groups, 0 expenses"). Labels: `manage-labels-empty-state` | Labels are created from the expense-editing screen. Management actions not yet explored. |
+| **Manage Categories** (⋮ → Categories, `home-menu-categories`; staging #226) | `manage-categories-list`, `manage-categories-row-<id>`, `manage-categories-edit-<id>`, `-disable-<id>` / `-enable-<id>`, `-disabled-tag-<id>`; buttons also labelled "Edit <name>", "Disable <name>", "Enable <name>"; rename modal `manage-categories-rename-input`, `-rename-save-button`, `-rename-cancel-button`, `-rename-error` | Built-ins are listed read-only (no Edit/Disable). Own categories show "n groups, n expenses". Match rows by name, not id. Categories are created in the expense form: `edit-expense-category-picker-button` > `-add-new-button` > `-create-input` + `-create-submit-button` (also `-filter-input`, `-option-<id>`, `-modal-close-button`). **Typing a built-in name (" food ") selects the built-in, no twin is made.** Renaming to a built-in name shows the inline `-rename-error` (its text is not asserted). Source: `ManageMasterDataScreen.tsx`. |
+| **Themes** / **Labels** (⋮ menu: `home-menu-themes`, `home-menu-labels`) | Themes: `manage-themes-list`, `manage-themes-row-<id>` ("Dark mode — 0 groups, 0 expenses"). Labels: `manage-labels-empty-state` | Labels are created from the expense-editing screen. Labels rename works the same way (`manage-labels-rename-*`) but its buttons have **no accessibility labels**, only numeric `manage-labels-edit-<id>` ids, so the test uses the visible "Edit" text on a fresh account. Themes: same layout, not yet automated. |
 
 **Not yet explored — needs a manual walkthrough before writing tests:**
 - Editing and deleting an individual expense; expense validation (empty title, zero/negative/non-numeric amount)
@@ -258,8 +259,8 @@ Tapping the card still opens the editor; a miss-tap on the arrow no longer does.
   appears, or accept this string only when up to date. The Home banner hash
   (`01a25e8`) and the release-note commit (`e129a4d`) are different strings for
   the same build, so never compare banner to GitHub commit
-- [ ] Themes and Labels screens: smoke only so far (Themes lists "Dark
-  mode", Labels is empty); management actions unexplored
+- [x] Manage Categories: rename, rename to a built-in name refused, disable/enable, built-ins read-only, a built-in name selects the built-in (`manage.test.ts`); Manage Labels rename (`manage-labels.test.ts`)
+- [ ] Manage Themes (create from the expense form theme picker, rename, disable); label disable/enable; the emoji hint ("Emojis are not allowed in names."); rename to an existing own name; another member seeing a renamed shared category (needs two accounts)
 
 ### P2 — Cross-cutting / edge cases
 - [ ] Session persistence: log in, kill and relaunch the app
@@ -490,16 +491,17 @@ repeating the investigation:
 
 `mobilewright test --shard N/3` deals out **whole spec files in file order**; it
 does not balance by time. Checked with `--list --shard N/3` on 30 Dec 2026
-(42 tests). Times are wall time per spec from the full run of that day,
-including fixture setup.
+(48 tests). Times are wall time per spec from the full run of that day,
+including fixture setup; the manage and manage-labels figures are estimates from
+single runs (about 2 min per test), not from a full run.
 
 | Shard | Specs (tests) | Tests | About |
 |---|---|---|---|
 | 1/3 | about (2), add-member (2), create-group (7), expense-list (5) | 16 | 12 min |
-| 2/3 | expenses (14) | 14 | 15 min |
-| 3/3 | login (1), login-errors (4), logout (1), signup (1), signup-errors (5) | 12 | 8 min |
+| 2/3 | expenses (14), login-errors (4) | 18 | ~17 min |
+| 3/3 | login (1), logout (1), manage (4), manage-labels (1), signup (1), signup-errors (5) | 13 | ~16 min |
 
-Per spec: expenses 14.5 min, expense-list 5.8, signup-errors 3.2, create-group
+Per spec: manage ~8 (est.), manage-labels ~2.3 (est.), expenses 14.5 min, expense-list 5.8, signup-errors 3.2, create-group
 3.1, login-errors 2.1, about 1.4, add-member 1.3, login 1.0, logout 0.7,
 signup 0.6.
 
@@ -536,7 +538,7 @@ in §3); the other 31 still passed. Plan for the next batch:
 4. ~~Un-tick a member from the split~~ Done via the settled-balance test.
 5. **Batch B: Edit Group** (rename, currency, Save, Delete Group), **remove a
    member**, **invalid/duplicate member email**. Explore first.
-6. Themes and Labels management (create, rename, delete). Labels are also
+6. ~~Categories and Labels rename~~ Done 31 Dec. Left: Themes, label disable/enable. Labels are also
    needed for the #204 test.
 7. Settlement breakdown behind the summary card.
 8. P2: session persistence across an app kill, and logout clearing the

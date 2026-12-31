@@ -173,6 +173,37 @@ export class ExpensePage {
     await this.screen.getByText(confirm ? 'DELETE' : 'CANCEL').tap();
   }
 
+  // --- Category picker (create a category from the expense form, #214/#222) ---
+
+  async openCategoryPicker() {
+    const picker = this.screen.getByTestId('edit-expense-category-picker-button');
+    await picker.scrollIntoViewIfNeeded();
+    await picker.tap();
+  }
+
+  /** Opens the picker and submits a new category name; the picker closes if it worked. */
+  async addCategory(name: string) {
+    await this.openCategoryPicker();
+    await this.screen.getByTestId('edit-expense-category-add-new-button').tap();
+    await this.screen.getByTestId('edit-expense-category-create-input').fill(name);
+    await this.screen.getByTestId('edit-expense-category-create-submit-button').tap();
+  }
+
+  /** The category button reads the chosen category. */
+  async expectCategoryChosen(name: string) {
+    await expect(this.screen.getByTestId('edit-expense-category-picker-button')).toHaveText(name, { timeout: 30_000 });
+  }
+
+  async expectCategoryOption(name: string, present: boolean) {
+    const option = this.screen.getByLabel(name);
+    if (present) await expect(option).toBeVisible();
+    else await expect(option).not.toBeVisible();
+  }
+
+  async closeCategoryPicker() {
+    await this.screen.getByTestId('edit-expense-category-modal-close-button').tap();
+  }
+
   /** Add Expense with just a title and amount, then return to the group. */
   async createExpense(fields: ExpenseFields & { title: string; amount: string }, alertText: string) {
     await this.fillForm(fields);
