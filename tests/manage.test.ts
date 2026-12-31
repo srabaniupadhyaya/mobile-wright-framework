@@ -29,7 +29,7 @@ test('a category made on the expense form is renamed on Manage Categories, built
   await expensePage.addCategory(own);
   await expensePage.expectCategoryChosen(own);
   await expensePage.save(UI.expense.createdAlert);
-  await groupPage.goBack();
+  await groupPage.goBackToHome();
   await signedInHome.expectLoaded(90_000);
 
   await managePage.open('categories');
@@ -55,7 +55,7 @@ test('renaming a category to a built-in name is refused inline', async ({
   await expensePage.addCategory(own);
   await expensePage.expectCategoryChosen(own);
   await expensePage.save(UI.expense.createdAlert);
-  await groupPage.goBack();
+  await groupPage.goBackToHome();
   await signedInHome.expectLoaded(90_000);
 
   await managePage.open('categories');
@@ -83,7 +83,7 @@ test('a category can be disabled and enabled again', async ({
   await expensePage.addCategory(own);
   await expensePage.expectCategoryChosen(own);
   await expensePage.save(UI.expense.createdAlert);
-  await groupPage.goBack();
+  await groupPage.goBackToHome();
   await signedInHome.expectLoaded(90_000);
 
   await managePage.open('categories');

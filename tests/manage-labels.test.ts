@@ -27,7 +27,7 @@ test('a label made on the expense form is renamed on Manage Labels', async ({
   await expensePage.addLabel(own);
   await expensePage.expectLabel(own);
   await expensePage.save(UI.expense.createdAlert);
-  await groupPage.goBack();
+  await groupPage.goBackToHome();
   await signedInHome.expectLoaded(90_000);
 
   await managePage.open('labels');

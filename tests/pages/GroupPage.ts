@@ -130,4 +130,16 @@ export class GroupPage {
   async goBack() {
     await this.screen.pressButton('BACK');
   }
+
+  /**
+   * Back to Home from the group. A single BACK press can be lost right after an
+   * alert is dismissed (CI, 31 Dec: the list stayed up and Home never showed), so
+   * press again, but only while Home is not showing: BACK on Home leaves the app.
+   */
+  async goBackToHome() {
+    for (let i = 0; i < 3; i++) {
+      await this.screen.pressButton('BACK');
+      if (await this.screen.getByTestId('home-screen').isVisible({ timeout: 8_000 })) return;
+    }
+  }
 }
